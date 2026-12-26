@@ -6825,6 +6825,8 @@ pub fn handle_command(line: &str) -> String {
     // malachite build: reads, plus ZRAM, I/O scheduler and CPU governor/frequency/core writes only.
     let allowed = cmd == "ACTION zram.compact"
         || cmd == "ACTION service.reset"
+        || app_runtime::is_command(cmd)
+        || subsystem_clocks::is_command(cmd)
         || [
             "SET io.scheduler ",
             "SET zram.size ",

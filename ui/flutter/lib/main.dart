@@ -1370,18 +1370,17 @@ class _MalachiteBackgroundLayer extends StatelessWidget {
     final ColorScheme colors = theme.colorScheme;
     final bool dark = theme.brightness == Brightness.dark;
 
-    Widget visual = dark
-        ? const ColoredBox(color: Color(0xFF000000))
-        : switch (config.backgroundStyle) {
-            MalachiteBackgroundStyle.system => ColoredBox(
-              color: theme.scaffoldBackgroundColor,
-            ),
-            MalachiteBackgroundStyle.midnight => _midnight(context),
-            MalachiteBackgroundStyle.aurora => _aurora(context),
-            MalachiteBackgroundStyle.custom => _custom(context),
-          };
+    Widget visual = switch (config.backgroundStyle) {
+      MalachiteBackgroundStyle.system => ColoredBox(
+        color: dark ? const Color(0xFF000000) : theme.scaffoldBackgroundColor,
+      ),
+      MalachiteBackgroundStyle.midnight => _midnight(context),
+      MalachiteBackgroundStyle.aurora => _aurora(context),
+      MalachiteBackgroundStyle.custom => _custom(context),
+    };
 
-    if (!dark && config.backgroundBlur > 0.05) {
+    if (config.backgroundBlur > 0.05 &&
+        config.backgroundStyle != MalachiteBackgroundStyle.system) {
       visual = ClipRect(
         child: ImageFiltered(
           imageFilter: ui.ImageFilter.blur(
@@ -4484,8 +4483,8 @@ class HubsScreen extends StatelessWidget {
             ? '$cores · Core topology and clock ranges'
             : 'Core topology and clock ranges';
         final String chargingSummary = battery == '—'
-            ? 'Charging and power stats'
-            : '$battery · Charging and power stats';
+            ? 'Charging control and power stats'
+            : '$battery · Charging control and power stats';
 
         return MalachiteScrollPage(
           children: <Widget>[
@@ -13885,7 +13884,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                   const Divider(height: 14),
                   _DiagnosticRow(
                     label: 'Display Bridge',
-                    good: displayAck == 1,
+                    good: displayAck != 0,
                     detail: displayAck == 1
                         ? 'Ready'
                         : displayAck == 0
@@ -13895,7 +13894,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                   const Divider(height: 14),
                   _DiagnosticRow(
                     label: 'Touch Bridge',
-                    good: touchAck == 1,
+                    good: touchAck != 0,
                     detail: touchAck == 1
                         ? 'Ready'
                         : touchAck == 0

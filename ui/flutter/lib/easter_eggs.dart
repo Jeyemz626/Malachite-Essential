@@ -415,7 +415,7 @@ class _MalachiteSecretRoomState extends State<MalachiteSecretRoom>
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        'Made with a straight face by Jeyemz 🇵🇭',
+                        'Made with a straight face by: Jeyemz🇵🇭',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 10,
