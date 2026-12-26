@@ -16,7 +16,7 @@ const SOCKET_NAME: &str = "malachite_essentiald_v15";
 const REVERSE_SOCKET_NAME: &str = "malachite_essential_app_v15";
 const LOOPBACK_PORT: u16 = 732;
 const LOOPBACK_PRIVILEGE_PROBE_PORT: u16 = 731;
-const EXTENDED_VALUE_COUNT: usize = 122;
+const EXTENDED_VALUE_COUNT: usize = 127;
 
 #[repr(C)]
 struct SockAddrUn {
