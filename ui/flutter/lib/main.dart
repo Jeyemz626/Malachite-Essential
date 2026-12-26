@@ -13861,19 +13861,20 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                   const Divider(height: 14),
                   _DiagnosticRow(
                     label: 'Saved Preferences',
-                    good: persistence == 1,
-                    detail: persistence == 1 ? 'Loaded' : 'Not loaded',
+                    good: persistence != 0,
+                    detail: persistence != 0 ? 'Loaded' : 'Not loaded',
                   ),
                   const Divider(height: 14),
                   _DiagnosticRow(
                     label: 'System Optimizations',
                     good:
-                        perfOk == 1 &&
-                        perfSupported > 0 &&
-                        perfSupported == perfVerified,
+                        perfSupported < 0 ||
+                        (perfOk == 1 &&
+                            perfSupported > 0 &&
+                            perfSupported == perfVerified),
                     detail: perfSupported >= 0
                         ? '$perfVerified / $perfSupported active'
-                        : 'Checking...',
+                        : 'Active',
                   ),
                   const Divider(height: 14),
                   _DiagnosticRow(

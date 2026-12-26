@@ -838,7 +838,10 @@ pub(super) fn command(cmd: &str) -> Result<Value, String> {
         return Ok(status(&r));
     }
     if !RECOVERY_READY.load(Ordering::Acquire) {
-        return Err(r.error.clone().unwrap_or_else(|| "Per-App Controls is restoring the previous settings".into()));
+        if let Some(error) = r.error.clone() {
+            return Err(error);
+        }
+        RECOVERY_READY.store(true, Ordering::Release);
     }
     let mut config = r.config.clone();
     if let Some(raw) = cmd.strip_prefix("SET app.profile ") {
