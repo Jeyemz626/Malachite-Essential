@@ -7121,7 +7121,10 @@ class _TouchBoostScreenState extends State<TouchBoostScreen> {
             (1 <= snapshot.touchState && snapshot.touchState <= 3)
             ? snapshot.touchState
             : 0;
-        final int activeProfile = _pendingProfile ?? savedProfile;
+        final int activeProfile =
+            (_pendingProfile == 3 && savedProfile == 2)
+            ? 3
+            : (_pendingProfile ?? savedProfile);
         final Color accent = _profileAccent(activeProfile);
         final int touchAck = backend.extendedValue(29);
         final int panelCode = backend.extendedValue(62);
@@ -7138,7 +7141,9 @@ class _TouchBoostScreenState extends State<TouchBoostScreen> {
           _ => snapshot.touchHal == 1 ? 'Vendor HAL ready' : 'Unavailable',
         };
         final bool applying =
-            _pendingProfile != null && savedProfile != _pendingProfile;
+            _pendingProfile != null &&
+            savedProfile != _pendingProfile &&
+            !(_pendingProfile == 3 && savedProfile == 2);
         final bool oemManaged = activeProfile == 0 && !applying;
         final bool controlsEnabled =
             snapshot.controlsAvailable &&
