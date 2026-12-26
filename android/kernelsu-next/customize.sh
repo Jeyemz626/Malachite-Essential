@@ -1,8 +1,8 @@
 #!/system/bin/sh
 
 ui_print "***************************************"
-ui_print "           Malachite Essential"
-ui_print "         KernelSU Next / Magisk"
+ui_print "          Malachite Essential"
+ui_print "        KernelSU Next / Magisk"
 ui_print "***************************************"
 
 if [ "${KSU:-false}" = "true" ]; then
