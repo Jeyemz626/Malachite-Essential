@@ -1859,6 +1859,11 @@ pub extern "C" fn rodin_backend_set_show_status_bar(v: i32) -> i32 {
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn rodin_backend_get_show_status_bar() -> i32 {
+    crate::platform_bridge::rodin_host_get_show_status_bar()
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn rodin_backend_extended_get(index: i32) -> i32 {
     if index < 0 || index as usize >= EXTENDED_VALUE_COUNT {
         return -1;

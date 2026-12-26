@@ -177,6 +177,7 @@ final class RodinBackend {
   late _SetI32Dart _setPerformanceNative;
   late _SetI32Dart _openSupportLinkNative;
   late _SetI32Dart _setShowStatusBarNative;
+  late _I32Dart _getShowStatusBarNative;
   late _I32Dart _photoPermissionStateNative;
   late _I32Dart _requestPhotoPermissionNative;
   late _SetI32Dart _hapticNative;
@@ -407,6 +408,9 @@ final class RodinBackend {
       _setShowStatusBarNative = lib.lookupFunction<_SetI32Native, _SetI32Dart>(
         'rodin_backend_set_show_status_bar',
       );
+      _getShowStatusBarNative = lib.lookupFunction<_I32Native, _I32Dart>(
+        'rodin_backend_get_show_status_bar',
+      );
       _hapticNative = lib.lookupFunction<_SetI32Native, _SetI32Dart>(
         'rodin_host_haptic',
       );
@@ -618,6 +622,11 @@ final class RodinBackend {
   bool setShowStatusBar(bool show) {
     if (!_started) return false;
     return _setShowStatusBarNative(show ? 1 : 0) == 1;
+  }
+
+  bool getShowStatusBar() {
+    if (!_started) return false;
+    return _getShowStatusBarNative() == 1;
   }
 
   bool setBackIntercept(bool enabled) {

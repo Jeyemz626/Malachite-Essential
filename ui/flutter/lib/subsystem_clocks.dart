@@ -136,7 +136,7 @@ class _SubsystemClocksScreenState extends State<SubsystemClocksScreen>
   @override
   Widget build(BuildContext context) => RodinScrollPage(
     children: <Widget>[
-      DetailHeader(title: 'Memory DVFS & UFS', onBack: widget.onBack),
+      DetailHeader(title: 'Memory DVFS', onBack: widget.onBack),
       const SizedBox(height: 4),
       Text(
         'DRAM and storage frequency ranges, exact locks and OEM control',

@@ -115,7 +115,7 @@ extension RodinScreenName on RodinScreen {
       case RodinScreen.perAppControls:
         return 'Per-App Controls';
       case RodinScreen.subsystemClocks:
-        return 'Memory DVFS & UFS';
+        return 'Memory DVFS';
       case RodinScreen.gameMonitor:
         return 'Game Monitor';
       case RodinScreen.audioHub:
@@ -1686,6 +1686,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _showStatusBar = false;
   bool _choosingPhoto = false;
   String? _photoMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _showStatusBar = RodinBackend.instance.getShowStatusBar();
+  }
 
   Future<int> _ensurePhotoPermission() async {
     final RodinBackend backend = RodinBackend.instance;
@@ -4470,8 +4476,8 @@ class HubsScreen extends StatelessWidget {
             ? '$cores · Core topology and clock ranges'
             : 'Core topology and clock ranges';
         final String chargingSummary = battery == '—'
-            ? 'Charging controls and power statistics'
-            : '$battery · Charging controls and power stats';
+            ? 'Charging and power stats'
+            : '$battery · Charging and power stats';
 
         return RodinScrollPage(
           children: <Widget>[
@@ -4530,7 +4536,7 @@ class HubsScreen extends StatelessWidget {
                     ),
                     const _HubControlDivider(),
                     _HubControlRow(
-                      title: 'Memory DVFS & UFS',
+                      title: 'Memory DVFS',
                       subtitle: 'DRAM & storage ranges and exact locks',
                       icon: Icons.storage_rounded,
                       accent: const Color(0xFFB087FF),
@@ -5268,7 +5274,7 @@ class SupportScreen extends StatelessWidget {
         ),
 
         const SizedBox(height: 16),
-        const SectionLabel('Official Community & Source'),
+        const SectionLabel('Official Account & Source'),
         const SizedBox(height: 8),
 
         // GitHub Card
@@ -5309,7 +5315,7 @@ class SupportScreen extends StatelessWidget {
                 alignment: WrapAlignment.center,
                 children: <Widget>[
                   Text(
-                    'Crafted for the community by ',
+                    'Crafted for the community by: ',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w500,
@@ -5317,7 +5323,7 @@ class SupportScreen extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    'Jeyemz 🇵🇭',
+                    'Jeyemz🇵🇭',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w800,

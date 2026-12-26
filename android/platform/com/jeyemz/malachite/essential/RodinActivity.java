@@ -31,28 +31,44 @@ public final class RodinActivity extends NativeActivity {
         activity.runOnUiThread(() -> activity.startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         return 1;
     }
+    private static final String PREFS_NAME = "malachite_prefs";
+    private static final String PREF_SHOW_STATUS_BAR = "show_status_bar";
+
+    private void applyShowStatusBar(boolean show) {
+        android.view.Window window = getWindow();
+        if (window == null) return;
+        android.view.WindowInsetsController controller = window.getInsetsController();
+        if (show) {
+            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
+            if (controller != null) {
+                controller.show(android.view.WindowInsets.Type.statusBars());
+            }
+        } else {
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
+            if (controller != null) {
+                controller.setSystemBarsBehavior(
+                    android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                );
+                controller.hide(android.view.WindowInsets.Type.statusBars());
+            }
+        }
+    }
+
+    public static int getShowStatusBar() {
+        RodinActivity activity = current;
+        if (activity == null) return 0;
+        return activity.getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+            .getBoolean(PREF_SHOW_STATUS_BAR, false) ? 1 : 0;
+    }
+
     public static int setShowStatusBar(boolean show) {
         RodinActivity activity = current;
         if (activity == null) return 0;
-        activity.runOnUiThread(() -> {
-            android.view.Window window = activity.getWindow();
-            if (window == null) return;
-            android.view.WindowInsetsController controller = window.getInsetsController();
-            if (show) {
-                window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
-                if (controller != null) {
-                    controller.show(android.view.WindowInsets.Type.statusBars());
-                }
-            } else {
-                window.addFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
-                if (controller != null) {
-                    controller.setSystemBarsBehavior(
-                        android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                    );
-                    controller.hide(android.view.WindowInsets.Type.statusBars());
-                }
-            }
-        });
+        activity.getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+            .edit()
+            .putBoolean(PREF_SHOW_STATUS_BAR, show)
+            .apply();
+        activity.runOnUiThread(() -> activity.applyShowStatusBar(show));
         return 1;
     }
     private static RodinActivity current;
@@ -780,7 +796,7 @@ public final class RodinActivity extends NativeActivity {
         else getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(callback);
         registered = wanted;
     }
-    @Override protected void onResume() { super.onResume(); resumed = true; refreshBack(); }
+    @Override protected void onResume() { super.onResume(); resumed = true; applyShowStatusBar(getShowStatusBar() == 1); refreshBack(); }
     @Override protected void onPause() {
         resumed = false; refreshBack(); nativeBack(3, 0, 0); super.onPause();
     }
