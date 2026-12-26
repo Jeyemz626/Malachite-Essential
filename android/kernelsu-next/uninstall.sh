@@ -1,46 +1,46 @@
 #!/system/bin/sh
 
 MODDIR=${0%/*}
-RODIN_ROOT=/data/adb/rodin-essential
-RODIN_WATCHDOG_LOCK="$RODIN_ROOT/watchdog.lock"
-RODIN_WATCHDOG_PID="$(cat "$RODIN_ROOT/watchdog.pid" 2>/dev/null)"
-RODIN_PACKAGE=com.jeyemz.malachite.essential
-RODIN_NATIVE_MODE=0
-[ -f "$MODDIR/rom-native-mode" ] && RODIN_NATIVE_MODE=1
+MALACHITE_ROOT=/data/adb/malachite-essential
+MALACHITE_WATCHDOG_LOCK="$MALACHITE_ROOT/watchdog.lock"
+MALACHITE_WATCHDOG_PID="$(cat "$MALACHITE_ROOT/watchdog.pid" 2>/dev/null)"
+MALACHITE_PACKAGE=com.jeyemz.malachite.essential
+MALACHITE_NATIVE_MODE=0
+[ -f "$MODDIR/rom-native-mode" ] && MALACHITE_NATIVE_MODE=1
 
-case "$RODIN_WATCHDOG_PID" in
+case "$MALACHITE_WATCHDOG_PID" in
     ''|*[!0-9]*) ;;
-    *) kill "$RODIN_WATCHDOG_PID" 2>/dev/null ;;
+    *) kill "$MALACHITE_WATCHDOG_PID" 2>/dev/null ;;
 esac
 
-for RODIN_PROCESS_NAME in malachite_daemon rodin_essentiald; do
-    for RODIN_PID in $(pidof "$RODIN_PROCESS_NAME" 2>/dev/null); do
-        kill "$RODIN_PID" 2>/dev/null
+for MALACHITE_PROCESS_NAME in malachite_daemon malachite_essentiald; do
+    for MALACHITE_PID in $(pidof "$MALACHITE_PROCESS_NAME" 2>/dev/null); do
+        kill "$MALACHITE_PID" 2>/dev/null
     done
 done
 sleep 1
-for RODIN_PROCESS_NAME in malachite_daemon rodin_essentiald; do
-    for RODIN_PID in $(pidof "$RODIN_PROCESS_NAME" 2>/dev/null); do
-        kill -9 "$RODIN_PID" 2>/dev/null
+for MALACHITE_PROCESS_NAME in malachite_daemon malachite_essentiald; do
+    for MALACHITE_PID in $(pidof "$MALACHITE_PROCESS_NAME" 2>/dev/null); do
+        kill -9 "$MALACHITE_PID" 2>/dev/null
     done
 done
 
-rm -f "$RODIN_ROOT/watchdog.pid" "$RODIN_WATCHDOG_LOCK/pid" "$RODIN_WATCHDOG_LOCK/boot_id"
-rmdir "$RODIN_WATCHDOG_LOCK" 2>/dev/null
-rm -f "$RODIN_ROOT/bin/malachite_daemon" "$RODIN_ROOT/bin/malachite_ctl"
-rmdir "$RODIN_ROOT/bin" 2>/dev/null
-rm -f "$RODIN_ROOT/backend.log" "$RODIN_ROOT/backend.log.1"
+rm -f "$MALACHITE_ROOT/watchdog.pid" "$MALACHITE_WATCHDOG_LOCK/pid" "$MALACHITE_WATCHDOG_LOCK/boot_id"
+rmdir "$MALACHITE_WATCHDOG_LOCK" 2>/dev/null
+rm -f "$MALACHITE_ROOT/bin/malachite_daemon" "$MALACHITE_ROOT/bin/malachite_ctl"
+rmdir "$MALACHITE_ROOT/bin" 2>/dev/null
+rm -f "$MALACHITE_ROOT/backend.log" "$MALACHITE_ROOT/backend.log.1"
 
-if [ "$RODIN_NATIVE_MODE" -eq 1 ]; then
+if [ "$MALACHITE_NATIVE_MODE" -eq 1 ]; then
     # The module APK is an Android package-manager update over the matching ROM
     # system app. Revert only that update, keep package data, and return daemon
     # ownership to init. The native state directory is never removed.
-    /system/bin/cmd package uninstall-system-updates "$RODIN_PACKAGE" \
-        >"$RODIN_ROOT/native-app-rollback.log" 2>&1 || true
-    /system/bin/pm enable --user 0 "$RODIN_PACKAGE" >/dev/null 2>&1 || true
-    for RODIN_NATIVE_SERVICE in malachite_daemon rodin_essentiald; do
-        if [ -n "$(getprop "init.svc.$RODIN_NATIVE_SERVICE" 2>/dev/null)" ]; then
-            /system/bin/setprop ctl.start "$RODIN_NATIVE_SERVICE" 2>/dev/null || true
+    /system/bin/cmd package uninstall-system-updates "$MALACHITE_PACKAGE" \
+        >"$MALACHITE_ROOT/native-app-rollback.log" 2>&1 || true
+    /system/bin/pm enable --user 0 "$MALACHITE_PACKAGE" >/dev/null 2>&1 || true
+    for MALACHITE_NATIVE_SERVICE in malachite_daemon malachite_essentiald; do
+        if [ -n "$(getprop "init.svc.$MALACHITE_NATIVE_SERVICE" 2>/dev/null)" ]; then
+            /system/bin/setprop ctl.start "$MALACHITE_NATIVE_SERVICE" 2>/dev/null || true
         fi
     done
 fi
