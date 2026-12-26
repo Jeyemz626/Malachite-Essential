@@ -1373,10 +1373,11 @@ pub(crate) fn malachite_host_show_keyboard() {
     let Some(activity) = ACTIVITY.get() else {
         return;
     };
-    let Some(reference) = activity.as_ref() else {
+    let guard = activity.lock().unwrap();
+    let Some((vm, reference)) = guard.as_ref() else {
         return;
     };
-    let Ok(mut env) = attach_env() else {
+    let Ok(mut env) = vm.attach_current_thread() else {
         return;
     };
     let _ = env.with_local_frame(8, |env| -> jni::errors::Result<()> {
@@ -1393,10 +1394,11 @@ pub(crate) fn malachite_host_hide_keyboard() {
     let Some(activity) = ACTIVITY.get() else {
         return;
     };
-    let Some(reference) = activity.as_ref() else {
+    let guard = activity.lock().unwrap();
+    let Some((vm, reference)) = guard.as_ref() else {
         return;
     };
-    let Ok(mut env) = attach_env() else {
+    let Ok(mut env) = vm.attach_current_thread() else {
         return;
     };
     let _ = env.with_local_frame(8, |env| -> jni::errors::Result<()> {
@@ -1413,10 +1415,11 @@ pub(crate) fn malachite_host_set_ime_text(text: &str, selection_base: i32, selec
     let Some(activity) = ACTIVITY.get() else {
         return;
     };
-    let Some(reference) = activity.as_ref() else {
+    let guard = activity.lock().unwrap();
+    let Some((vm, reference)) = guard.as_ref() else {
         return;
     };
-    let Ok(mut env) = attach_env() else {
+    let Ok(mut env) = vm.attach_current_thread() else {
         return;
     };
     let _ = env.with_local_frame(8, |env| -> jni::errors::Result<()> {
