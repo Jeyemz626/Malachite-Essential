@@ -1073,6 +1073,51 @@ class _PerAppEditorState extends State<_PerAppEditor> {
                   height: 1.4,
                 ),
               ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: <Widget>[
+                  const Text(
+                    'Resolution downscale',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                  Text(
+                    _draft['resolutionScale'] == null ||
+                            _draft['resolutionScale'] == 100
+                        ? 'Follow global'
+                        : '${_draft['resolutionScale']}%',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color:
+                          _draft['resolutionScale'] == null ||
+                              _draft['resolutionScale'] == 100
+                          ? colors.onSurfaceVariant
+                          : colors.primary,
+                    ),
+                  ),
+                ],
+              ),
+              Slider(
+                min: 10,
+                max: 100,
+                divisions: 18,
+                value: ((_draft['resolutionScale'] as num?)?.toDouble() ?? 100)
+                    .clamp(10, 100),
+                label: '${((_draft['resolutionScale'] as num?)?.toInt() ?? 100)}%',
+                onChanged: (double value) {
+                  final int pct = (value / 5).round() * 5;
+                  _set('resolutionScale', pct >= 100 ? null : pct);
+                },
+              ),
+              Text(
+                'Scales your current resolution and density while this app is in focus (100% = Follow global). Restores automatically on exit.',
+                style: TextStyle(
+                  color: colors.onSurfaceVariant,
+                  fontSize: 11,
+                  height: 1.4,
+                ),
+              ),
             ],
           ),
         ),

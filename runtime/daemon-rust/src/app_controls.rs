@@ -50,6 +50,7 @@ pub(super) enum Control {
     CpuRange(u8),
     CpuGovernor(u8),
     CpuCores,
+    ResolutionScale,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -64,6 +65,8 @@ pub(super) enum Target {
     },
     CpuGovernor(String),
     CpuCores(u8),
+    /// Percentage from 10..=100 in steps of 5 (100 = no downscale).
+    ResolutionScale(u8),
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -109,6 +112,9 @@ impl Capabilities {
                     .get(policy)
                     .is_some_and(|table| table.contains(value)),
                 (Control::CpuCores, Target::CpuCores(mask)) => self.manual_cores && mask & 1 != 0,
+                (Control::ResolutionScale, Target::ResolutionScale(pct)) => {
+                    (10..=100).contains(pct) && pct % 5 == 0
+                }
                 _ => false,
             };
             if !supported {
@@ -144,13 +150,19 @@ impl Profile {
     pub fn parse(value: &Value) -> Result<Self, String> {
         fields(
             value,
-            &["enabled", "touch", "refresh", "gpu", "cpu", "cores"],
+            &["enabled", "touch", "refresh", "gpu", "cpu", "cores", "resolutionScale"],
         )?;
         let mut profile = Self {
             enabled: boolean(value, "enabled")?,
             ..Self::default()
         };
-        for (key, max) in [("touch", 3), ("gpu", 3), ("cores", 255), ("refresh", 120)] {
+        for (key, max) in [
+            ("touch", 3),
+            ("gpu", 3),
+            ("cores", 255),
+            ("refresh", 120),
+            ("resolutionScale", 100),
+        ] {
             if value.get(key).is_none_or(Value::is_null) {
                 continue;
             }
@@ -161,6 +173,9 @@ impl Profile {
                 "cores" if number & 1 != 0 => (Control::CpuCores, Target::CpuCores(number as u8)),
                 "refresh" if matches!(number, 0 | 60 | 90 | 120) => {
                     (Control::Refresh, Target::Refresh(number as u16))
+                }
+                "resolutionScale" if (10..=100).contains(&number) && number % 5 == 0 => {
+                    (Control::ResolutionScale, Target::ResolutionScale(number as u8))
                 }
                 _ => return Err(format!("invalid {key}")),
             };
@@ -224,6 +239,9 @@ impl Profile {
                 (Control::Refresh, Target::Refresh(v)) => value["refresh"] = json!(v),
                 (Control::Gpu, Target::Gpu(v)) => value["gpu"] = json!(v),
                 (Control::CpuCores, Target::CpuCores(v)) => value["cores"] = json!(v),
+                (Control::ResolutionScale, Target::ResolutionScale(v)) => {
+                    value["resolutionScale"] = json!(v)
+                }
                 (Control::CpuRange(policy), Target::CpuRange { min, max }) => {
                     let key = policy.to_string();
                     if value.get("cpu").is_none() {

@@ -71,6 +71,7 @@ fn key(control: &Control) -> String {
         Control::Gpu => "gpu".into(),
         Control::Refresh => "refresh".into(),
         Control::CpuCores => "cores".into(),
+        Control::ResolutionScale => "resolutionScale".into(),
         Control::CpuRange(p) => format!("range{p}"),
         Control::CpuGovernor(p) => format!("governor{p}"),
     }
@@ -81,6 +82,7 @@ fn control(key: &str) -> Option<Control> {
         "gpu" => Some(Control::Gpu),
         "refresh" => Some(Control::Refresh),
         "cores" => Some(Control::CpuCores),
+        "resolutionScale" => Some(Control::ResolutionScale),
         _ => [0, 4, 7].into_iter().find_map(|p| {
             if key == format!("range{p}") {
                 Some(Control::CpuRange(p))
@@ -234,6 +236,21 @@ impl Hardware for Adapter {
                     "preferred":cli("/system/bin/cmd",&["display","get-user-preferred-display-mode","0"])?,
                     "vendor":capture_vendor_refresh(user)?})
             }
+            Control::ResolutionScale => {
+                let size = cli("/system/bin/wm", &["size"]).unwrap_or_default();
+                let density = cli("/system/bin/wm", &["density"]).unwrap_or_default();
+                let line_val = |raw: &str, prefix: &str| -> Option<String> {
+                    raw.lines()
+                        .find_map(|l| l.trim().strip_prefix(prefix))
+                        .map(|v| v.trim().to_string())
+                };
+                json!({
+                    "physicalSize": line_val(&size, "Physical size:"),
+                    "overrideSize": line_val(&size, "Override size:"),
+                    "physicalDensity": line_val(&density, "Physical density:"),
+                    "overrideDensity": line_val(&density, "Override density:"),
+                })
+            }
             _ => Value::Null,
         };
         let saved = Saved { state, live };
@@ -277,6 +294,42 @@ impl Hardware for Adapter {
                 mutate_persisted_state(|s| s.cpu_online_mask = *mask as i32)
             }
             (Control::Refresh, Target::Refresh(hz)) => apply_refresh(*hz),
+            (Control::ResolutionScale, Target::ResolutionScale(pct)) => {
+                if *pct >= 100 {
+                    return Ok(());
+                }
+                let saved = self
+                    .captured
+                    .get("resolutionScale")
+                    .ok_or("missing original resolution")?;
+                let base_size = saved
+                    .live
+                    .get("overrideSize")
+                    .and_then(|v| v.as_str())
+                    .or_else(|| saved.live.get("physicalSize").and_then(|v| v.as_str()))
+                    .ok_or("unable to read current resolution")?;
+                let (w_str, h_str) = base_size
+                    .split_once('x')
+                    .ok_or("invalid resolution format")?;
+                let base_w: u32 = w_str.trim().parse().map_err(|_| "invalid width")?;
+                let base_h: u32 = h_str.trim().parse().map_err(|_| "invalid height")?;
+                let scaled_w = ((base_w * (*pct as u32)) / 100).max(200) & !1;
+                let scaled_h = ((base_h * (*pct as u32)) / 100).max(200) & !1;
+                let size_arg = format!("{scaled_w}x{scaled_h}");
+                let _ = cli("/system/bin/wm", &["size", &size_arg])?;
+                if let Some(d_str) = saved
+                    .live
+                    .get("overrideDensity")
+                    .and_then(|v| v.as_str())
+                    .or_else(|| saved.live.get("physicalDensity").and_then(|v| v.as_str()))
+                {
+                    if let Ok(base_d) = d_str.trim().parse::<u32>() {
+                        let scaled_d = ((base_d * (*pct as u32)) / 100).max(120).to_string();
+                        let _ = cli("/system/bin/wm", &["density", &scaled_d]);
+                    }
+                }
+                Ok(())
+            }
             _ => Err("invalid per-app target".into()),
         }
     }
@@ -332,6 +385,20 @@ impl Hardware for Adapter {
                 }
             }
             Control::Refresh => restore_refresh(&saved.live)?,
+            Control::ResolutionScale => {
+                if let Some(prev_size) = saved.live.get("overrideSize").and_then(|v| v.as_str()) {
+                    let _ = cli("/system/bin/wm", &["size", prev_size]);
+                } else {
+                    let _ = cli("/system/bin/wm", &["size", "reset"]);
+                }
+                if let Some(prev_density) =
+                    saved.live.get("overrideDensity").and_then(|v| v.as_str())
+                {
+                    let _ = cli("/system/bin/wm", &["density", prev_density]);
+                } else {
+                    let _ = cli("/system/bin/wm", &["density", "reset"]);
+                }
+            }
         }
         mutate_persisted_state(|state| copy_preference(c, &saved.state, state))?;
         if matches!(c, Control::CpuRange(_)) {
