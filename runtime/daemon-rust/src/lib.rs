@@ -15,6 +15,7 @@ mod app_controls;
 mod app_runtime;
 mod game_monitor;
 mod bypass_policy;
+mod charge_limit;
 mod service_control;
 mod subsystem_clocks;
 mod system_colors;
@@ -806,6 +807,134 @@ fn configure_bypass(enabled: Option<bool>, threshold: Option<i32>) -> Result<(),
     Ok(())
 }
 
+// Charging Limit Control: the daemon owns /sys/class/power_supply/battery/
+// input_suspend. Unlike bypass charging (kernel power-path node, verified
+// activity), this is the plain charger-input suspend contract: suspend at the
+// selected level, release only when the level drops below it, release at once
+// when the feature is disabled.
+const CHARGE_LIMIT_SUSPEND_PATH: &str = "/sys/class/power_supply/battery/input_suspend";
+
+fn input_suspend_path() -> Option<PathBuf> {
+    Path::new(CHARGE_LIMIT_SUSPEND_PATH)
+        .exists()
+        .then_some(PathBuf::from(CHARGE_LIMIT_SUSPEND_PATH))
+}
+
+fn charge_limit_suspend_state() -> i32 {
+    input_suspend_path()
+        .and_then(|path| read_trimmed(path).ok())
+        .and_then(|value| parse_kernel_bool(&value))
+        .map(i32::from)
+        .unwrap_or(-1)
+}
+
+fn apply_charge_limit_suspend(suspend: bool) -> Result<(), String> {
+    let path = input_suspend_path()
+        .ok_or_else(|| "input_suspend is not supported by this kernel".to_string())?;
+    if read_trimmed(&path)
+        .ok()
+        .and_then(|value| parse_kernel_bool(&value))
+        == Some(suspend)
+    {
+        return Ok(());
+    }
+    let requested = if suspend { "1" } else { "0" };
+    let readback = write_verified(&path, requested)?;
+    let actual = parse_kernel_bool(&readback)
+        .ok_or_else(|| format!("input_suspend readback is invalid: {readback}"))?;
+    if actual != suspend {
+        return Err(format!(
+            "input_suspend verify failed: requested {}, live {}",
+            i32::from(suspend),
+            i32::from(actual)
+        ));
+    }
+    Ok(())
+}
+
+#[derive(Default)]
+struct ChargeLimitRuntime {
+    selection: Option<(bool, i32)>,
+    last_write: Option<Instant>,
+}
+
+static CHARGE_LIMIT_RUNTIME: OnceLock<Mutex<ChargeLimitRuntime>> = OnceLock::new();
+static CHARGE_LIMIT_TRANSACTION: Mutex<()> = Mutex::new(());
+static CHARGE_LIMIT_ERROR: AtomicI32 = AtomicI32::new(0);
+
+fn reconcile_charge_limit(enabled: bool, limit: i32, explicit: bool) -> Result<(), String> {
+    let mut runtime = CHARGE_LIMIT_RUNTIME
+        .get_or_init(|| Mutex::new(ChargeLimitRuntime::default()))
+        .lock()
+        .map_err(|_| "charge limit lock poisoned".to_string())?;
+    let live = charge_limit_suspend_state();
+    if live < 0 {
+        return Err("input_suspend is not supported by this kernel".into());
+    }
+    if runtime.selection != Some((enabled, limit)) {
+        runtime.selection = Some((enabled, limit));
+    }
+    let desired = charge_limit::suspended(enabled, limit, battery("capacity").parse::<i32>().ok())?;
+    if live != i32::from(desired) {
+        if !explicit
+            && runtime
+                .last_write
+                .is_some_and(|time| time.elapsed() < Duration::from_secs(5))
+        {
+            return Ok(());
+        }
+        runtime.last_write = Some(Instant::now());
+        apply_charge_limit_suspend(desired)?;
+    }
+    CHARGE_LIMIT_ERROR.store(0, Ordering::Release);
+    Ok(())
+}
+
+fn maintain_charge_limit() {
+    let _transaction = CHARGE_LIMIT_TRANSACTION
+        .lock()
+        .expect("charge limit transaction poisoned");
+    let state = persisted_state().lock().ok().map(|state| state.clone());
+    if let Some(state) = state.filter(|state| state.charge_limit == 1) {
+        if let Err(error) = reconcile_charge_limit(true, state.charge_limit_threshold, false) {
+            if CHARGE_LIMIT_ERROR.swap(1, Ordering::AcqRel) == 0 {
+                eprintln!("MALACHITE_CHARGE_LIMIT_FAIL {error}");
+            }
+        }
+    }
+}
+
+fn configure_charge_limit(enabled: Option<bool>, limit: Option<i32>) -> Result<(), String> {
+    let _transaction = CHARGE_LIMIT_TRANSACTION
+        .lock()
+        .map_err(|_| "charge limit transaction poisoned")?;
+    let old = persisted_state()
+        .lock()
+        .map_err(|_| "persisted state poisoned")?
+        .clone();
+    let limit_only = enabled.is_none();
+    let enabled = enabled.unwrap_or(old.charge_limit == 1);
+    let limit = limit.unwrap_or(old.charge_limit_threshold);
+    if !charge_limit::valid_limit(limit) {
+        return Err("invalid charge limit".into());
+    }
+    if limit_only && !enabled {
+        if input_suspend_path().is_none() {
+            return Err("input_suspend is not supported by this kernel".into());
+        }
+        return mutate_persisted_state(|state| state.charge_limit_threshold = limit);
+    }
+    reconcile_charge_limit(enabled, limit, true)?;
+    if let Err(error) = mutate_persisted_state(|state| {
+        state.charge_limit = i32::from(enabled);
+        state.charge_limit_threshold = limit;
+    }) {
+        let _ = reconcile_charge_limit(old.charge_limit == 1, old.charge_limit_threshold, true);
+        return Err(error);
+    }
+    Ok(())
+}
+
 fn valid_charging_profile(profile: i32) -> bool {
     matches!(profile, 0 | 25 | 33 | 65 | 85 | 90)
 }
@@ -888,7 +1017,11 @@ fn apply_charging_profile(profile: i32) -> Result<(), String> {
 }
 
 #[cfg(target_os = "android")]
-fn maintain_charging_state(profile: i32, bypass_charging: i32) -> Result<(), String> {
+fn maintain_charging_state(
+    profile: i32,
+    bypass_charging: i32,
+    charge_limit: i32,
+) -> Result<(), String> {
     let profile = normalize_charging_profile(profile);
     let online = usb("online").parse::<i32>().unwrap_or(-1);
     let previous_online = CHARGING_LAST_USB_ONLINE.swap(online, Ordering::AcqRel);
@@ -899,6 +1032,9 @@ fn maintain_charging_state(profile: i32, bypass_charging: i32) -> Result<(), Str
             wake_bypass_monitor();
         }
         return Ok(());
+    }
+    if charge_limit == 1 {
+        maintain_charge_limit();
     }
     if online != 1 || previous_online == 1 {
         return Ok(());
@@ -3000,6 +3136,8 @@ struct PersistedState {
     charging: i32,
     bypass_charging: i32,
     bypass_threshold: i32,
+    charge_limit: i32,
+    charge_limit_threshold: i32,
     touch: i32,
     display_color: i32,
     display_temp: i32,
@@ -3046,6 +3184,8 @@ impl Default for PersistedState {
             charging: 0,
             bypass_charging: 0,
             bypass_threshold: 0,
+            charge_limit: 0,
+            charge_limit_threshold: 80,
             touch: -1,
             display_color: -1,
             display_temp: -1,
@@ -3218,6 +3358,16 @@ fn parse_persisted_state(raw: &str) -> PersistedState {
             "bypass_threshold" => {
                 if let Some(v) = int_value().filter(|v| bypass_policy::valid_threshold(*v)) {
                     state.bypass_threshold = v;
+                }
+            }
+            "charge_limit" => {
+                if let Some(v) = int_value() {
+                    state.charge_limit = if v == 1 { 1 } else { 0 };
+                }
+            }
+            "charge_limit_threshold" => {
+                if let Some(v) = int_value().filter(|v| charge_limit::valid_limit(*v)) {
+                    state.charge_limit_threshold = v;
                 }
             }
             "touch" => {
@@ -3473,6 +3623,11 @@ fn save_persisted_state(state: &PersistedState) -> Result<(), String> {
     out.push_str(&format!("charging={}\n", state.charging));
     out.push_str(&format!("bypass_charging={}\n", state.bypass_charging));
     out.push_str(&format!("bypass_threshold={}\n", state.bypass_threshold));
+    out.push_str(&format!("charge_limit={}\n", state.charge_limit));
+    out.push_str(&format!(
+        "charge_limit_threshold={}\n",
+        state.charge_limit_threshold
+    ));
     out.push_str(&format!("touch={}\n", state.touch));
     out.push_str(&format!("display_color={}\n", state.display_color));
     out.push_str(&format!("display_temp={}\n", state.display_temp));
@@ -5024,12 +5179,12 @@ fn charging_power_supply_event_loop() {
             if !service_control::active() {
                 continue;
             }
-            let (profile, bypass_charging) = persisted_state()
+            let (profile, bypass_charging, charge_limit) = persisted_state()
                 .lock()
                 .ok()
-                .map(|state| (state.charging, state.bypass_charging))
-                .unwrap_or((0, 0));
-            if let Err(error) = maintain_charging_state(profile, bypass_charging) {
+                .map(|state| (state.charging, state.bypass_charging, state.charge_limit))
+                .unwrap_or((0, 0, 0));
+            if let Err(error) = maintain_charging_state(profile, bypass_charging, charge_limit) {
                 eprintln!("RODIN_CHARGING_UEVENT_APPLY_FAIL {error}");
             }
         }
@@ -6130,17 +6285,20 @@ fn snapshot_persistence_fields() -> Vec<String> {
 }
 
 fn snapshot() -> String {
-    let (charging, bypass_saved, bypass_threshold) = persisted_state()
-        .lock()
-        .ok()
-        .map(|state| {
-            (
-                normalize_charging_profile(state.charging),
-                state.bypass_charging,
-                state.bypass_threshold,
-            )
-        })
-        .unwrap_or((0, 0, 0));
+    let (charging, bypass_saved, bypass_threshold, charge_limit_saved, charge_limit_threshold) =
+        persisted_state()
+            .lock()
+            .ok()
+            .map(|state| {
+                (
+                    normalize_charging_profile(state.charging),
+                    state.bypass_charging,
+                    state.bypass_threshold,
+                    state.charge_limit,
+                    state.charge_limit_threshold,
+                )
+            })
+            .unwrap_or((0, 0, 0, 0, 80));
     let charging_fcc_ua = charging_fcc_path()
         .as_deref()
         .and_then(read_i64)
@@ -6224,6 +6382,17 @@ fn snapshot() -> String {
         format!(
             "bypass_error={}",
             BYPASS_POLICY_ERROR.load(Ordering::Acquire)
+        ),
+        format!(
+            "charge_limit_supported={}",
+            i32::from(input_suspend_path().is_some())
+        ),
+        format!("charge_limit_state={}", charge_limit_suspend_state()),
+        format!("charge_limit_saved={charge_limit_saved}"),
+        format!("charge_limit_threshold={charge_limit_threshold}"),
+        format!(
+            "charge_limit_error={}",
+            CHARGE_LIMIT_ERROR.load(Ordering::Acquire)
         ),
         format!("cap={}", sanitize(battery("capacity"))),
         format!("temp={}", sanitize(battery("temp"))),
@@ -6795,6 +6964,17 @@ fn handle_enabled_command(line: &str) -> String {
             "1" => configure_bypass(Some(true), None),
             "0" => configure_bypass(Some(false), None),
             _ => Err("invalid bypass charging state".into()),
+        }
+    } else if let Some(arg) = cmd.strip_prefix("SET charging.charge_limit_threshold ") {
+        arg.trim()
+            .parse::<i32>()
+            .map_err(|_| "invalid charge limit".to_string())
+            .and_then(|limit| configure_charge_limit(None, Some(limit)))
+    } else if let Some(arg) = cmd.strip_prefix("SET charging.charge_limit ") {
+        match arg.trim() {
+            "1" => configure_charge_limit(Some(true), None),
+            "0" => configure_charge_limit(Some(false), None),
+            _ => Err("invalid charge limit state".into()),
         }
     } else if let Some(arg) = cmd.strip_prefix("SET touch ") {
         arg.trim()

@@ -367,7 +367,7 @@ class _AuroraWorld extends CustomPainter {
     );
     final TextPainter label = TextPainter(
       text: const TextSpan(
-        text: 'R',
+        text: 'M',
         style: TextStyle(
           fontSize: 23,
           fontWeight: FontWeight.w800,

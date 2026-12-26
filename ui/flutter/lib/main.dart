@@ -33,6 +33,7 @@ import 'audio_hub.dart';
 
 part 'system_colors.dart';
 part 'per_app_controls.dart';
+part 'battery_health.dart';
 part 'game_monitor.dart';
 part 'easter_eggs.dart';
 part 'aurora_drift.dart';
@@ -66,6 +67,7 @@ enum RodinScreen {
   support,
   settings,
   charging,
+  batteryHealth,
   touchBoost,
   displayStudio,
   cpuControl,
@@ -94,6 +96,8 @@ extension RodinScreenName on RodinScreen {
         return 'Settings';
       case RodinScreen.charging:
         return 'Charging';
+      case RodinScreen.batteryHealth:
+        return 'Battery Health';
       case RodinScreen.touchBoost:
         return 'Touch Response';
       case RodinScreen.displayStudio:
@@ -827,6 +831,8 @@ class _RodinShellState extends State<RodinShell>
           onBack: _back,
           focusRequest: _bypassFocusRevision,
         );
+      case RodinScreen.batteryHealth:
+        return BatteryHealthScreen(onBack: _back);
       case RodinScreen.touchBoost:
         return TouchBoostScreen(onBack: _back);
       case RodinScreen.displayStudio:
@@ -4617,6 +4623,14 @@ class HubsScreen extends StatelessWidget {
                       icon: Icons.battery_charging_full_rounded,
                       accent: const Color(0xFF41C98A),
                       onTap: () => onOpen(RodinScreen.charging),
+                    ),
+                    const _HubControlDivider(),
+                    _HubControlRow(
+                      title: 'Battery Health',
+                      subtitle: 'Battery condition and live electrical readings',
+                      icon: Icons.health_and_safety_rounded,
+                      accent: const Color(0xFF41C98A),
+                      onTap: () => onOpen(RodinScreen.batteryHealth),
                     ),
                     const _HubControlDivider(),
                     _HubControlRow(

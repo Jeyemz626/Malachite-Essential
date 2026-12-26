@@ -757,7 +757,8 @@ fn status(r: &Runtime) -> Value {
     json!({"config":r.config.json(),"status":state,"owner":owner,"foreground":foreground,"controls":controls,"error":r.config_error.as_ref().or(r.error.as_ref()),"watching":r.watching,"serviceEnabled":service_control::enabled()})
 }
 pub(super) fn is_command(cmd: &str) -> bool {
-    cmd == "GET app.controls"
+    cmd == "GET battery.health"
+        || cmd == "GET app.controls"
         || cmd == "GET app.capabilities"
         || cmd == "GET app.list"
         || cmd.starts_with("SET app.profile ")
@@ -766,6 +767,29 @@ pub(super) fn is_command(cmd: &str) -> bool {
         || cmd == "ACTION app.reset_all"
 }
 pub(super) fn command(cmd: &str) -> Result<Value, String> {
+    if cmd == "GET battery.health" {
+        let read_first = |paths: &[&str]| -> String {
+            paths
+                .iter()
+                .find_map(|path| {
+                    read_trimmed(*path)
+                        .ok()
+                        .filter(|v| !v.is_empty() && v != "NA")
+                })
+                .unwrap_or_else(|| "NA".into())
+        };
+        return Ok(json!({
+            "chargeLevel": read_first(&["/sys/class/power_supply/battery/capacity"]),
+            "chargeFull": read_first(&["/sys/class/power_supply/bms/charge_full"]),
+            "chargeFullDesign": read_first(&["/sys/class/power_supply/bms/charge_full_design"]),
+            "cycleCount": read_first(&["/sys/class/power_supply/battery/cycle_count", "/sys/class/power_supply/bms/cycle_count"]),
+            "voltageNow": read_first(&["/sys/class/power_supply/battery/voltage_now"]),
+            "currentNow": read_first(&["/sys/class/power_supply/battery/current_now"]),
+            "temperature": read_first(&["/sys/class/power_supply/battery/temp"]),
+            "health": read_first(&["/sys/class/power_supply/battery/health"]),
+            "status": read_first(&["/sys/class/power_supply/battery/status"])
+        }));
+    }
     if cmd == "GET app.capabilities" {
         return capabilities_json();
     }
