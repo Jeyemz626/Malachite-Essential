@@ -6824,6 +6824,7 @@ pub fn handle_command(line: &str) -> String {
     let cmd = line.trim();
     // malachite build: reads, plus ZRAM, I/O scheduler and CPU governor/frequency/core writes only.
     let allowed = cmd == "ACTION zram.compact"
+        || cmd == "ACTION service.reset"
         || [
             "SET io.scheduler ",
             "SET zram.size ",
@@ -6843,6 +6844,8 @@ pub fn handle_command(line: &str) -> String {
             "SET gpu.max_freq ",
             "SET gpu.ged_boost ",
             "SET gpu.power_policy ",
+            "SET charging.",
+            "SET service.",
             "SET display.",
             "SET touch",
         ]
