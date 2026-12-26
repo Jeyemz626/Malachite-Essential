@@ -293,32 +293,9 @@ impl Hardware for Adapter {
                 mutate_persisted_state(|s| s.cpu_online_mask = *mask as i32)
             }
             (Control::Refresh, Target::Refresh(hz)) => apply_refresh(*hz),
-            (Control::ResolutionScale, Target::ResolutionScale(pct)) => {
-                if *pct >= 100 {
-                    return Ok(());
-                }
-                let package = self
-                    .package
-                    .clone()
-                    .or_else(|| {
-                        self.captured
-                            .get("resolutionScale")
-                            .and_then(|s| s.live.get("package"))
-                            .and_then(|v| v.as_str())
-                            .map(str::to_owned)
-                    })
-                    .or_else(|| {
-                        originals().lock().ok().and_then(|entries| {
-                            entries
-                                .get("resolutionScale")
-                                .and_then(|s| s.live.get("package"))
-                                .and_then(|v| v.as_str())
-                                .map(str::to_owned)
-                        })
-                    })
-                    .ok_or("missing package for per-app resolution scale")?;
-                let ratio = format!("{:.2}", (*pct as f32) / 100.0);
-                let _ = cli("/system/bin/cmd", &["game", "set", "--downscale", &ratio, &package])?;
+            (Control::ResolutionScale, Target::ResolutionScale(_)) => {
+                // Synced at profile save/enable/reset time via GameManagerService
+                // so it is already active before the app cold-launches.
                 Ok(())
             }
             _ => Err("invalid per-app target".into()),
@@ -377,16 +354,7 @@ impl Hardware for Adapter {
             }
             Control::Refresh => restore_refresh(&saved.live)?,
             Control::ResolutionScale => {
-                if saved.live.get("mode").and_then(|v| v.as_str()) == Some("game") {
-                    if let Some(pkg) = saved
-                        .live
-                        .get("package")
-                        .and_then(|v| v.as_str())
-                        .or(self.package.as_deref())
-                    {
-                        let _ = cli("/system/bin/cmd", &["game", "reset", pkg])?;
-                    }
-                } else {
+                if saved.live.get("mode").and_then(|v| v.as_str()) != Some("game") {
                     // Legacy wm size/density recovery fallback
                     if let Some(prev_size) = saved.live.get("overrideSize").and_then(|v| v.as_str())
                     {
@@ -948,14 +916,54 @@ pub(super) fn command(cmd: &str) -> Result<Value, String> {
         return Err("unknown app command".into());
     }
     config.save(&state_dir().join("app-profiles.json"))?;
+    let sync_err = sync_resolution_scales(&r.config, &config).err();
     r.config = config;
     r.config_error = None;
     if r.config.enabled && !r.config.profiles.is_empty() && service_control::enabled() {
         service_control::set_intent(true, true)?;
     }
-    r.error = reconcile(&mut r).err();
+    r.error = sync_err.or_else(|| reconcile(&mut r).err());
     wake();
     Ok(status(&r))
+}
+fn effective_resolution_scale(config: &Config, app: &App) -> Option<u8> {
+    if !config.enabled {
+        return None;
+    }
+    let profile = config.profiles.get(app)?;
+    if !profile.enabled {
+        return None;
+    }
+    match profile.controls.get(&Control::ResolutionScale) {
+        Some(Target::ResolutionScale(pct)) if *pct < 100 => Some(*pct),
+        _ => None,
+    }
+}
+fn sync_resolution_scales(old: &Config, new: &Config) -> Result<(), String> {
+    let mut apps = BTreeSet::new();
+    for app in old.profiles.keys().chain(new.profiles.keys()) {
+        apps.insert(app);
+    }
+    for app in apps {
+        let prev = effective_resolution_scale(old, app);
+        let next = effective_resolution_scale(new, app);
+        if prev == next {
+            continue;
+        }
+        match next {
+            Some(pct) => {
+                let ratio = format!("{:.2}", (pct as f32) / 100.0);
+                let _ = cli(
+                    "/system/bin/cmd",
+                    &["game", "set", "--downscale", &ratio, &app.package],
+                )?;
+            }
+            None => {
+                let _ = cli("/system/bin/cmd", &["game", "reset", &app.package])?;
+            }
+        }
+    }
+    Ok(())
 }
 pub(super) fn check_global_command(cmd: &str) -> Result<(), String> {
     let entries = originals()
