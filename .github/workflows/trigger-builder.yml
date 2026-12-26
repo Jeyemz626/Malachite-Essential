@@ -1,0 +1,19 @@
+name: Trigger malachite-builder
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch builder workflow
+        env:
+          GH_TOKEN: ${{ secrets.BUILDER_PAT }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          TITLE=$(printf '%s' "$COMMIT_MSG" | head -n 1)
+          gh workflow run malachite-release.yml \
+            -R Jeyemz626/malachite-builder \
+            -f commit_msg="$TITLE"
