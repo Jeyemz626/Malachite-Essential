@@ -205,11 +205,19 @@ fn settings(user: u32, op: &str, key: &str, value: Option<&str>) -> Result<Strin
 
 struct Adapter {
     captured: BTreeMap<String, Saved>,
+    package: Option<String>,
 }
 impl Adapter {
     fn new() -> Self {
         Self {
             captured: BTreeMap::new(),
+            package: None,
+        }
+    }
+    fn for_app(app: Option<&App>) -> Self {
+        Self {
+            captured: BTreeMap::new(),
+            package: app.map(|a| a.package.clone()),
         }
     }
 }
@@ -237,23 +245,9 @@ impl Hardware for Adapter {
                     "vendor":capture_vendor_refresh(user)?})
             }
             Control::ResolutionScale => {
-                let size = cli("/system/bin/wm", &["size"])?;
-                let density = cli("/system/bin/wm", &["density"])?;
-                let line_val = |raw: &str, prefix: &str| -> Option<String> {
-                    raw.lines()
-                        .find_map(|l| l.trim().strip_prefix(prefix))
-                        .map(|v| v.trim().to_string())
-                };
-                let physical_size = line_val(&size, "Physical size:");
-                let override_size = line_val(&size, "Override size:");
-                if override_size.is_none() && physical_size.is_none() {
-                    return Err("unable to read current resolution".into());
-                }
                 json!({
-                    "physicalSize": physical_size,
-                    "overrideSize": override_size,
-                    "physicalDensity": line_val(&density, "Physical density:"),
-                    "overrideDensity": line_val(&density, "Override density:"),
+                    "mode": "game",
+                    "package": self.package,
                 })
             }
             _ => Value::Null,
@@ -303,43 +297,28 @@ impl Hardware for Adapter {
                 if *pct >= 100 {
                     return Ok(());
                 }
-                let saved = self
-                    .captured
-                    .get("resolutionScale")
-                    .cloned()
+                let package = self
+                    .package
+                    .clone()
                     .or_else(|| {
-                        originals()
-                            .lock()
-                            .ok()
-                            .and_then(|entries| entries.get("resolutionScale").cloned())
+                        self.captured
+                            .get("resolutionScale")
+                            .and_then(|s| s.live.get("package"))
+                            .and_then(|v| v.as_str())
+                            .map(str::to_owned)
                     })
-                    .ok_or("missing original resolution")?;
-                let base_size = saved
-                    .live
-                    .get("overrideSize")
-                    .and_then(|v| v.as_str())
-                    .or_else(|| saved.live.get("physicalSize").and_then(|v| v.as_str()))
-                    .ok_or("unable to read current resolution")?;
-                let (w_str, h_str) = base_size
-                    .split_once('x')
-                    .ok_or("invalid resolution format")?;
-                let base_w: u32 = w_str.trim().parse().map_err(|_| "invalid width")?;
-                let base_h: u32 = h_str.trim().parse().map_err(|_| "invalid height")?;
-                let scaled_w = ((base_w * (*pct as u32)) / 100).max(200) & !1;
-                let scaled_h = ((base_h * (*pct as u32)) / 100).max(200) & !1;
-                let size_arg = format!("{scaled_w}x{scaled_h}");
-                let _ = cli("/system/bin/wm", &["size", &size_arg])?;
-                if let Some(d_str) = saved
-                    .live
-                    .get("overrideDensity")
-                    .and_then(|v| v.as_str())
-                    .or_else(|| saved.live.get("physicalDensity").and_then(|v| v.as_str()))
-                {
-                    if let Ok(base_d) = d_str.trim().parse::<u32>() {
-                        let scaled_d = ((base_d * (*pct as u32)) / 100).max(120).to_string();
-                        let _ = cli("/system/bin/wm", &["density", &scaled_d])?;
-                    }
-                }
+                    .or_else(|| {
+                        originals().lock().ok().and_then(|entries| {
+                            entries
+                                .get("resolutionScale")
+                                .and_then(|s| s.live.get("package"))
+                                .and_then(|v| v.as_str())
+                                .map(str::to_owned)
+                        })
+                    })
+                    .ok_or("missing package for per-app resolution scale")?;
+                let ratio = format!("{:.2}", (*pct as f32) / 100.0);
+                let _ = cli("/system/bin/cmd", &["game", "set", "--downscale", &ratio, &package])?;
                 Ok(())
             }
             _ => Err("invalid per-app target".into()),
@@ -398,17 +377,30 @@ impl Hardware for Adapter {
             }
             Control::Refresh => restore_refresh(&saved.live)?,
             Control::ResolutionScale => {
-                if let Some(prev_size) = saved.live.get("overrideSize").and_then(|v| v.as_str()) {
-                    let _ = cli("/system/bin/wm", &["size", prev_size])?;
+                if saved.live.get("mode").and_then(|v| v.as_str()) == Some("game") {
+                    if let Some(pkg) = saved
+                        .live
+                        .get("package")
+                        .and_then(|v| v.as_str())
+                        .or(self.package.as_deref())
+                    {
+                        let _ = cli("/system/bin/cmd", &["game", "reset", pkg])?;
+                    }
                 } else {
-                    let _ = cli("/system/bin/wm", &["size", "reset"])?;
-                }
-                if let Some(prev_density) =
-                    saved.live.get("overrideDensity").and_then(|v| v.as_str())
-                {
-                    let _ = cli("/system/bin/wm", &["density", prev_density])?;
-                } else {
-                    let _ = cli("/system/bin/wm", &["density", "reset"])?;
+                    // Legacy wm size/density recovery fallback
+                    if let Some(prev_size) = saved.live.get("overrideSize").and_then(|v| v.as_str())
+                    {
+                        let _ = cli("/system/bin/wm", &["size", prev_size])?;
+                    } else {
+                        let _ = cli("/system/bin/wm", &["size", "reset"])?;
+                    }
+                    if let Some(prev_density) =
+                        saved.live.get("overrideDensity").and_then(|v| v.as_str())
+                    {
+                        let _ = cli("/system/bin/wm", &["density", prev_density])?;
+                    } else {
+                        let _ = cli("/system/bin/wm", &["density", "reset"])?;
+                    }
                 }
             }
         }
@@ -809,7 +801,7 @@ fn reconcile(r: &mut Runtime) -> Result<(), String> {
         .as_ref()
         .and_then(|app| r.config.profiles.get(app));
     r.owner.transition(
-        &mut Adapter::new(),
+        &mut Adapter::for_app(r.foreground.as_ref()),
         r.foreground.as_ref(),
         profile,
         service_control::enabled(),
