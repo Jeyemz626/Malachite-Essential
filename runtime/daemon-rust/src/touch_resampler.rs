@@ -21,7 +21,7 @@ pub fn start_background() {
 
 pub fn set_target_hz(target: i32) -> Result<(), String> {
     if target != 0 && target != 1000 {
-        return Err(format!("unsupported Rodin resampling target {target}"));
+        return Err(format!("unsupported Malachite resampling target {target}"));
     }
 
     TARGET_HZ.store(target, Ordering::Release);
@@ -43,7 +43,7 @@ pub fn set_target_hz(target: i32) -> Result<(), String> {
     }
 
     Err(format!(
-        "Rodin touch resampler did not attach (code {})",
+        "Malachite touch resampler did not attach (code {})",
         LAST_ERROR.load(Ordering::Acquire)
     ))
 }
@@ -377,7 +377,7 @@ mod android {
         // never needs cross-domain process tracing or /proc fd inspection.
         // Root modules leave this unset and retain the v1.18.0 service-fd
         // path with the existing direct-device compatibility fallback.
-        if std::env::var("RODIN_TOUCH_DIRECT_INPUT").as_deref() == Ok("1") {
+        if std::env::var("MALACHITE_TOUCH_DIRECT_INPUT").as_deref() == Ok("1") {
             return direct_output_handle().map(|(file, path)| (file, path, 2, None));
         }
 
@@ -403,7 +403,7 @@ mod android {
     }
 
     fn frame_is_injected(events: &[InputEvent], marker_code: u16) -> bool {
-        // Rodin-generated frames finish with a temporary width change followed
+        // Malachite-generated frames finish with a temporary width change followed
         // by its original value. Both values occur before SYN_REPORT, so
         // Android only observes the restored valid pointer state. The pair
         // survives kernel event coalescing and lets us ignore our own output.
@@ -505,7 +505,7 @@ mod android {
             let mut slots = [SlotState::default(); 10];
             slots[1] = SlotState { active:true, x:10, y:20, point_time_ns:20, previous_time_ns:10,
                 previous_x:5, previous_y:20, ..SlotState::default() };
-            let path = std::env::temp_dir().join(format!("rodin-touch-frame-{}", std::process::id()));
+            let path = std::env::temp_dir().join(format!("malachite-touch-frame-{}", std::process::id()));
             let mut output = File::create(&path).unwrap();
             assert!(emit_interpolated(&mut output, &slots, 0, 25, (0,100), (0,100), ABS_MT_WIDTH_MAJOR, (0,10)));
             let data = fs::read(&path).unwrap();

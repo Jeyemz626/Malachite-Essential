@@ -3,7 +3,7 @@
 Malachite Essential is a native hardware-control application for Xiaomi Malachite
 (POCO X7 / Redmi Note 14 Pro 5G) and its MediaTek Dimensity 7300-Ultra platform.
 
-> Malachite port of [Rodin Essential](https://github.com/NEESCHAL-3/Rodin-Essential)
+> Malachite port of [Malachite Essential](https://github.com/NEESCHAL-3/Malachite-Essential)
 > by NEESCHAL-3, rebranded by Jeyemz626. It combines an Android `NativeActivity`, a Flutter AOT
 > interface, a Rust host runtime, and a separately privileged Rust daemon. The
 > UI and hardware-control logic remain native/AOT. A small, framework-only DEX
@@ -105,7 +105,7 @@ cause extreme heat, rapid battery drain, instability, or an emergency hardware
 shutdown.
 
 Custom CPU ranges remain separate from GPU profiles and governors. While at
-least one custom CPU range is active, the daemon selects Rodin's OEM
+least one custom CPU range is active, the daemon selects Malachite's OEM
 `thermal-nolimits` configuration so Xiaomi's userspace policy cannot replace an
 exact lock with a lower ceiling. It keeps the thermal services alive, remembers
 the configuration that was active beforehand, and restores it when the final

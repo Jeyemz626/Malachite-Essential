@@ -15,11 +15,11 @@ static BACK_EVENT: AtomicI32 = AtomicI32::new(0);
 static OPEN_BYPASS: AtomicI32 = AtomicI32::new(0);
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_jeyemz_malachite_essential_RodinActivity_nativeOpenBypassSettings(_: JNIEnv, _: JClass) {
+pub extern "system" fn Java_com_jeyemz_malachite_essential_MalachiteActivity_nativeOpenBypassSettings(_: JNIEnv, _: JClass) {
     OPEN_BYPASS.store(1, Ordering::Release);
 }
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_consume_bypass_settings_request() -> i32 {
+pub extern "C" fn malachite_host_consume_bypass_settings_request() -> i32 {
     OPEN_BYPASS.swap(0, Ordering::AcqRel)
 }
 // Registration and invocation share the lock: Dart can safely unregister before
@@ -27,14 +27,14 @@ pub extern "C" fn rodin_host_consume_bypass_settings_request() -> i32 {
 static BACK_LISTENER: Mutex<Option<extern "C" fn(i32)>> = Mutex::new(None);
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_set_back_listener(listener: Option<extern "C" fn(i32)>) {
+pub extern "C" fn malachite_host_set_back_listener(listener: Option<extern "C" fn(i32)>) {
     *BACK_LISTENER.lock().unwrap() = listener;
     BACK_EVENT.store(0, Ordering::Release);
-    super::RODIN_BACK_PENDING.store(false, Ordering::Release);
+    super::MALACHITE_BACK_PENDING.store(false, Ordering::Release);
 }
 
 pub fn init(activity: *mut super::ANativeActivity) {
-    let Some((vm, object, _)) = super::rodin_photo_vm_and_object(activity) else {
+    let Some((vm, object, _)) = super::malachite_photo_vm_and_object(activity) else {
         return;
     };
     let reference = {
@@ -75,18 +75,18 @@ pub fn refresh_back() {
     }
 }
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_consume_back_gesture() -> i32 {
+pub extern "C" fn malachite_host_consume_back_gesture() -> i32 {
     BACK_EVENT.swap(0, Ordering::AcqRel)
 }
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_jeyemz_malachite_essential_RodinActivity_nativeInterceptBack(
+pub extern "system" fn Java_com_jeyemz_malachite_essential_MalachiteActivity_nativeInterceptBack(
     _: JNIEnv,
     _: JClass,
 ) -> jboolean {
-    super::RODIN_BACK_INTERCEPT.load(Ordering::Acquire) as jboolean
+    super::MALACHITE_BACK_INTERCEPT.load(Ordering::Acquire) as jboolean
 }
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_jeyemz_malachite_essential_RodinActivity_nativeBack(
+pub extern "system" fn Java_com_jeyemz_malachite_essential_MalachiteActivity_nativeBack(
     _: JNIEnv,
     _: JClass,
     phase: jint,
@@ -110,43 +110,43 @@ pub extern "system" fn Java_com_jeyemz_malachite_essential_RodinActivity_nativeB
         return;
     }
     BACK_EVENT.store(packet, Ordering::Release);
-    if phase == 4 && super::RODIN_BACK_INTERCEPT.load(Ordering::Acquire) {
-        super::RODIN_BACK_PENDING.store(true, Ordering::Release);
+    if phase == 4 && super::MALACHITE_BACK_INTERCEPT.load(Ordering::Acquire) {
+        super::MALACHITE_BACK_PENDING.store(true, Ordering::Release);
     }
 }
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_jeyemz_malachite_essential_BypassTileService_nativeStart(_: JNIEnv, _: JClass) {
-    super::backend_bridge::rodin_backend_start();
+    super::backend_bridge::malachite_backend_start();
 }
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_jeyemz_malachite_essential_BypassTileService_nativeSnapshot(_: JNIEnv, _: JClass) -> jint {
     use super::backend_bridge::*;
-    let phase = rodin_backend_extended_get(120);
+    let phase = malachite_backend_extended_get(120);
     let confirmed = super::bypass_tile::direct_power_confirmed(
-        phase, rodin_backend_extended_get(115), rodin_backend_get_usb_online(),
-        rodin_backend_get_battery_current_ua(),
+        phase, malachite_backend_extended_get(115), malachite_backend_get_usb_online(),
+        malachite_backend_get_battery_current_ua(),
     );
-    i32::from(rodin_backend_ready() == 1)
-        | (i32::from(rodin_backend_extended_get(112) == 1) << 1)
-        | (i32::from(rodin_backend_extended_get(114) == 1) << 2)
+    i32::from(malachite_backend_ready() == 1)
+        | (i32::from(malachite_backend_extended_get(112) == 1) << 1)
+        | (i32::from(malachite_backend_extended_get(114) == 1) << 2)
         | (i32::from(confirmed) << 3)
-        | (i32::from(rodin_backend_get_charging_write_state() == 1) << 4)
-        | (i32::from(rodin_backend_extended_get(116) == 1) << 5)
-        | (i32::from(rodin_backend_extended_get(121) > 0 || rodin_backend_get_charging_write_state() < 0 || phase == 5) << 6)
+        | (i32::from(malachite_backend_get_charging_write_state() == 1) << 4)
+        | (i32::from(malachite_backend_extended_get(116) == 1) << 5)
+        | (i32::from(malachite_backend_extended_get(121) > 0 || malachite_backend_get_charging_write_state() < 0 || phase == 5) << 6)
         | ((phase.clamp(0, 15)) << 7)
 }
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_jeyemz_malachite_essential_BypassTileService_nativeToggle(_: JNIEnv, _: JClass) -> jboolean {
     use super::backend_bridge::*;
-    if rodin_backend_ready() != 1 || rodin_backend_extended_get(112) != 1
-        || rodin_backend_extended_get(116) != 1 || rodin_backend_get_charging_write_state() == 1 { return 0; }
-    let saved = rodin_backend_extended_get(114);
+    if malachite_backend_ready() != 1 || malachite_backend_extended_get(112) != 1
+        || malachite_backend_extended_get(116) != 1 || malachite_backend_get_charging_write_state() == 1 { return 0; }
+    let saved = malachite_backend_extended_get(114);
     if !matches!(saved, 0 | 1) { return 0; }
-    rodin_backend_set_bypass_charging(1 - saved) as jboolean
+    malachite_backend_set_bypass_charging(1 - saved) as jboolean
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_audio_bluetooth_status() -> i32 {
+pub extern "C" fn malachite_host_audio_bluetooth_status() -> i32 {
     let Some(activity) = ACTIVITY.get() else {
         return 0;
     };
@@ -175,7 +175,7 @@ pub extern "C" fn rodin_host_audio_bluetooth_status() -> i32 {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_audio_request_permission() -> i32 {
+pub extern "C" fn malachite_host_audio_request_permission() -> i32 {
     let Some(activity) = ACTIVITY.get() else {
         return 0;
     };
@@ -202,7 +202,7 @@ pub extern "C" fn rodin_host_audio_request_permission() -> i32 {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_audio_permission_generation() -> i32 {
+pub extern "C" fn malachite_host_audio_permission_generation() -> i32 {
     let Some(activity) = ACTIVITY.get() else {
         return -1;
     };
@@ -229,7 +229,7 @@ pub extern "C" fn rodin_host_audio_permission_generation() -> i32 {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_audio_refresh_device() -> i32 {
+pub extern "C" fn malachite_host_audio_refresh_device() -> i32 {
     let Some(activity) = ACTIVITY.get() else {
         return 0;
     };
@@ -257,12 +257,12 @@ pub extern "C" fn rodin_host_audio_refresh_device() -> i32 {
 
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_audio_request_apply_codec(
+pub extern "C" fn malachite_host_audio_request_apply_codec(
     codec_type: i32,
     sample_rate: i32,
     bits_per_sample: i32,
 ) -> i32 {
-    rodin_host_audio_request_apply_codec_with_quality(
+    malachite_host_audio_request_apply_codec_with_quality(
         codec_type,
         sample_rate,
         bits_per_sample,
@@ -271,7 +271,7 @@ pub extern "C" fn rodin_host_audio_request_apply_codec(
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_audio_request_apply_codec_with_quality(
+pub extern "C" fn malachite_host_audio_request_apply_codec_with_quality(
     codec_type: i32,
     sample_rate: i32,
     bits_per_sample: i32,
@@ -313,7 +313,7 @@ pub extern "C" fn rodin_host_audio_request_apply_codec_with_quality(
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_audio_cancel_pending_apply() -> i32 {
+pub extern "C" fn malachite_host_audio_cancel_pending_apply() -> i32 {
     let Some(activity) = ACTIVITY.get() else {
         return 0;
     };
@@ -345,7 +345,7 @@ pub extern "C" fn rodin_host_audio_cancel_pending_apply() -> i32 {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_audio_request_delete_profile(
+pub extern "C" fn malachite_host_audio_request_delete_profile(
     connection_generation: i32,
 ) -> i32 {
     let Some(activity) = ACTIVITY.get() else {
@@ -402,7 +402,7 @@ pub extern "C" fn rodin_host_audio_request_delete_profile(
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_audio_request_set_auto_restore(
+pub extern "C" fn malachite_host_audio_request_set_auto_restore(
     connection_generation: i32,
     enabled: i32,
 ) -> i32 {
@@ -465,13 +465,13 @@ pub extern "C" fn rodin_host_audio_request_set_auto_restore(
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_audio_request_save_profile(
+pub extern "C" fn malachite_host_audio_request_save_profile(
     codec_type: i32,
     sample_rate: i32,
     bits_per_sample: i32,
     connection_generation: i32,
 ) -> i32 {
-    rodin_host_audio_request_save_profile_with_quality(
+    malachite_host_audio_request_save_profile_with_quality(
         codec_type,
         sample_rate,
         bits_per_sample,
@@ -481,7 +481,7 @@ pub extern "C" fn rodin_host_audio_request_save_profile(
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_audio_request_save_profile_with_quality(
+pub extern "C" fn malachite_host_audio_request_save_profile_with_quality(
     codec_type: i32,
     sample_rate: i32,
     bits_per_sample: i32,
@@ -525,7 +525,7 @@ pub extern "C" fn rodin_host_audio_request_save_profile_with_quality(
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_audio_apply_codec_result(
+pub extern "C" fn malachite_host_audio_apply_codec_result(
     buffer: *mut u8,
     capacity: usize,
 ) -> i32 {
@@ -587,7 +587,7 @@ pub extern "C" fn rodin_host_audio_apply_codec_result(
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_audio_save_profile_result(
+pub extern "C" fn malachite_host_audio_save_profile_result(
     buffer: *mut u8,
     capacity: usize,
 ) -> i32 {
@@ -649,7 +649,7 @@ pub extern "C" fn rodin_host_audio_save_profile_result(
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_audio_auto_restore_result(
+pub extern "C" fn malachite_host_audio_auto_restore_result(
     buffer: *mut u8,
     capacity: usize,
 ) -> i32 {
@@ -714,7 +714,7 @@ pub extern "C" fn rodin_host_audio_auto_restore_result(
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_audio_delete_profile_result(
+pub extern "C" fn malachite_host_audio_delete_profile_result(
     buffer: *mut u8,
     capacity: usize,
 ) -> i32 {
@@ -776,7 +776,7 @@ pub extern "C" fn rodin_host_audio_delete_profile_result(
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_audio_saved_profile_result(
+pub extern "C" fn malachite_host_audio_saved_profile_result(
     buffer: *mut u8,
     capacity: usize,
 ) -> i32 {
@@ -843,7 +843,7 @@ pub extern "C" fn rodin_host_audio_saved_profile_result(
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_audio_connection_generation() -> i32 {
+pub extern "C" fn malachite_host_audio_connection_generation() -> i32 {
     let Some(activity) = ACTIVITY.get() else {
         return -1;
     };
@@ -875,7 +875,7 @@ pub extern "C" fn rodin_host_audio_connection_generation() -> i32 {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_audio_request_saved_profile() -> i32 {
+pub extern "C" fn malachite_host_audio_request_saved_profile() -> i32 {
     let Some(activity) = ACTIVITY.get() else {
         return 0;
     };
@@ -907,7 +907,7 @@ pub extern "C" fn rodin_host_audio_request_saved_profile() -> i32 {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_audio_request_codec_diagnostic() -> i32 {
+pub extern "C" fn malachite_host_audio_request_codec_diagnostic() -> i32 {
     let Some(activity) = ACTIVITY.get() else {
         return 0;
     };
@@ -939,7 +939,7 @@ pub extern "C" fn rodin_host_audio_request_codec_diagnostic() -> i32 {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_audio_codec_diagnostic_result(
+pub extern "C" fn malachite_host_audio_codec_diagnostic_result(
     buffer: *mut u8,
     capacity: usize,
 ) -> i32 {
@@ -1005,7 +1005,7 @@ pub extern "C" fn rodin_host_audio_codec_diagnostic_result(
 
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_audio_request_companion_association() -> i32 {
+pub extern "C" fn malachite_host_audio_request_companion_association() -> i32 {
     let Some(activity) = ACTIVITY.get() else {
         return 0;
     };
@@ -1037,7 +1037,7 @@ pub extern "C" fn rodin_host_audio_request_companion_association() -> i32 {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_audio_request_companion_status() -> i32 {
+pub extern "C" fn malachite_host_audio_request_companion_status() -> i32 {
     let Some(activity) = ACTIVITY.get() else {
         return 0;
     };
@@ -1069,7 +1069,7 @@ pub extern "C" fn rodin_host_audio_request_companion_status() -> i32 {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_audio_companion_status_result(
+pub extern "C" fn malachite_host_audio_companion_status_result(
     buffer: *mut u8,
     capacity: usize,
 ) -> i32 {
@@ -1134,7 +1134,7 @@ pub extern "C" fn rodin_host_audio_companion_status_result(
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_audio_companion_association_result(
+pub extern "C" fn malachite_host_audio_companion_association_result(
     buffer: *mut u8,
     capacity: usize,
 ) -> i32 {
@@ -1199,7 +1199,7 @@ pub extern "C" fn rodin_host_audio_companion_association_result(
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_audio_device_name(buffer: *mut u8, capacity: usize) -> i32 {
+pub extern "C" fn malachite_host_audio_device_name(buffer: *mut u8, capacity: usize) -> i32 {
     if buffer.is_null() || capacity == 0 || capacity > 4096 {
         return -1;
     }
@@ -1263,7 +1263,7 @@ pub extern "C" fn rodin_host_audio_device_name(buffer: *mut u8, capacity: usize)
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_open_game_monitor_access() -> i32 {
+pub extern "C" fn malachite_host_open_game_monitor_access() -> i32 {
     let Some(activity) = ACTIVITY.get() else {
         return 0;
     };
@@ -1290,7 +1290,7 @@ pub extern "C" fn rodin_host_open_game_monitor_access() -> i32 {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_set_show_status_bar(show: i32) -> i32 {
+pub extern "C" fn malachite_host_set_show_status_bar(show: i32) -> i32 {
     let Some(activity) = ACTIVITY.get() else {
         return 0;
     };
@@ -1322,7 +1322,7 @@ pub extern "C" fn rodin_host_set_show_status_bar(show: i32) -> i32 {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rodin_host_get_show_status_bar() -> i32 {
+pub extern "C" fn malachite_host_get_show_status_bar() -> i32 {
     let Some(activity) = ACTIVITY.get() else {
         return 0;
     };

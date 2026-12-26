@@ -14,7 +14,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 public final class GameMonitorService extends AccessibilityService {
-    static { System.loadLibrary("rodin_essential_host"); }
+    static { System.loadLibrary("malachite_essential_host"); }
     private static native String focused();
     private static native String sample(String pkg);
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -39,7 +39,7 @@ public final class GameMonitorService extends AccessibilityService {
     private void closeWriter() {
         if (historyWriter != null) {
             try { historyWriter.close(); }
-            catch (java.io.IOException e) { android.util.Log.w("RodinGameMonitor","Closing session failed",e); }
+            catch (java.io.IOException e) { android.util.Log.w("MalachiteGameMonitor","Closing session failed",e); }
         }
         historyWriter=null;
         writerPath=null;
@@ -64,7 +64,7 @@ public final class GameMonitorService extends AccessibilityService {
                     bufferedSamples=0;
                 }
             } catch (java.io.IOException e) {
-                android.util.Log.w("RodinGameMonitor","Session write failed",e);
+                android.util.Log.w("MalachiteGameMonitor","Session write failed",e);
                 closeWriter();
             }
         });
@@ -261,7 +261,7 @@ public final class GameMonitorService extends AccessibilityService {
                     edited=false; pinch=false; break;
                 default: break;
             }
-        } catch(Exception ex) { android.util.Log.w("RodinGameMonitor","Overlay placement failed",ex); }
+        } catch(Exception ex) { android.util.Log.w("MalachiteGameMonitor","Overlay placement failed",ex); }
         return true;
     }
     private WindowManager.LayoutParams params() {

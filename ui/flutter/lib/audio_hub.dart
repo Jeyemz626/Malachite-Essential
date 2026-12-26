@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'backend/rodin_backend.dart';
+import 'backend/malachite_backend.dart';
 
 import 'backend/audio_backend.dart';
 import 'backend/audio_codec_capabilities.dart';
@@ -1690,7 +1690,7 @@ class _AudioHubScreenState extends State<AudioHubScreen>
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
-          final opened = RodinBackend.instance.openSupportLink(linkCode);
+          final opened = MalachiteBackend.instance.openSupportLink(linkCode);
           if (!opened && mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Unable to open link.')),

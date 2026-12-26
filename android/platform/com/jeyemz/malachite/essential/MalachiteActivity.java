@@ -23,10 +23,10 @@ import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
 /** NEESCHAL: a platform adapter, not a second UI toolkit. */
-public final class RodinActivity extends NativeActivity {
-    static { System.loadLibrary("rodin_essential_host"); }
+public final class MalachiteActivity extends NativeActivity {
+    static { System.loadLibrary("malachite_essential_host"); }
     public static int openGameMonitorAccess() {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
         if (activity == null) return 0;
         activity.runOnUiThread(() -> activity.startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         return 1;
@@ -55,14 +55,14 @@ public final class RodinActivity extends NativeActivity {
     }
 
     public static int getShowStatusBar() {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
         if (activity == null) return 0;
         return activity.getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
             .getBoolean(PREF_SHOW_STATUS_BAR, false) ? 1 : 0;
     }
 
     public static int setShowStatusBar(boolean show) {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
         if (activity == null) return 0;
         activity.getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
             .edit()
@@ -71,7 +71,7 @@ public final class RodinActivity extends NativeActivity {
         activity.runOnUiThread(() -> activity.applyShowStatusBar(show));
         return 1;
     }
-    private static RodinActivity current;
+    private static MalachiteActivity current;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable refresh = this::refreshBack;
     private OnBackInvokedCallback callback;
@@ -120,14 +120,14 @@ public final class RodinActivity extends NativeActivity {
                 );
 
                 android.util.Log.d(
-                    "RodinAudioHub",
+                    "MalachiteAudioHub",
                     "A2DP transition: previous="
                         + previousState + " current=" + state
                 );
 
                 if (previousState == state) {
                     android.util.Log.d(
-                        "RodinAudioHub",
+                        "MalachiteAudioHub",
                         "Ignoring unchanged A2DP state"
                     );
                     return;
@@ -161,7 +161,7 @@ public final class RodinActivity extends NativeActivity {
                         audioRestoreDiscoveryAttempts = 0;
 
                         audioRestoreDiscoveryTask =
-                            RodinActivity.this::discoverAudioRestoreDevice;
+                            MalachiteActivity.this::discoverAudioRestoreDevice;
 
                         main.postDelayed(
                             audioRestoreDiscoveryTask,
@@ -388,7 +388,7 @@ public final class RodinActivity extends NativeActivity {
 
         if (!"REQUEST_SENT".equals(result)) {
             android.util.Log.w(
-                "RodinAudioHub",
+                "MalachiteAudioHub",
                 "Auto Restore request failed: " + result
             );
 
@@ -401,7 +401,7 @@ public final class RodinActivity extends NativeActivity {
         audioRestoreRequestSent = true;
 
         android.util.Log.i(
-            "RodinAudioHub",
+            "MalachiteAudioHub",
             "Auto Restore codec preference requested"
         );
 
@@ -468,7 +468,7 @@ public final class RodinActivity extends NativeActivity {
 
         if (codec < 0 || sampleRate <= 0 || bits <= 0) {
             android.util.Log.w(
-                "RodinAudioHub",
+                "MalachiteAudioHub",
                 "Auto Restore profile contains invalid values"
             );
             cancelAudioRestore();
@@ -478,7 +478,7 @@ public final class RodinActivity extends NativeActivity {
         if (isAudioRestoreConfigurationActive(
                 codec, sampleRate, bits, ldacQuality)) {
             android.util.Log.i(
-                "RodinAudioHub",
+                "MalachiteAudioHub",
                 "Auto Restore verified successfully"
             );
             cancelAudioRestore();
@@ -490,7 +490,7 @@ public final class RodinActivity extends NativeActivity {
                     codec, sampleRate, bits, ldacQuality)) {
                 if (audioRestorePermanentFailure) {
                     android.util.Log.w(
-                        "RodinAudioHub",
+                        "MalachiteAudioHub",
                         "Auto Restore stopped: permanent request failure"
                     );
                     cancelAudioRestore();
@@ -502,7 +502,7 @@ public final class RodinActivity extends NativeActivity {
                 if (audioRestoreRequestFailures
                         >= AUDIO_RESTORE_MAX_ATTEMPTS) {
                     android.util.Log.w(
-                        "RodinAudioHub",
+                        "MalachiteAudioHub",
                         "Auto Restore request retries exhausted"
                     );
                     cancelAudioRestore();
@@ -527,7 +527,7 @@ public final class RodinActivity extends NativeActivity {
         if (audioRestoreVerificationAttempts >= 3) {
             if (audioRestoreRequestsSent >= 2) {
                 android.util.Log.w(
-                    "RodinAudioHub",
+                    "MalachiteAudioHub",
                     "Auto Restore could not verify codec negotiation"
                 );
                 cancelAudioRestore();
@@ -535,7 +535,7 @@ public final class RodinActivity extends NativeActivity {
             }
 
             android.util.Log.w(
-                "RodinAudioHub",
+                "MalachiteAudioHub",
                 "Auto Restore negotiation not verified; retrying request"
             );
             audioRestoreRequestSent = false;
@@ -607,7 +607,7 @@ public final class RodinActivity extends NativeActivity {
         audioRestoreRequestSent = false;
 
         android.util.Log.i(
-            "RodinAudioHub",
+            "MalachiteAudioHub",
             "Auto Restore scheduled for connected A2DP device"
         );
 
@@ -646,7 +646,7 @@ public final class RodinActivity extends NativeActivity {
         if (audioRestoreDiscoveryAttempts
                 >= AUDIO_RESTORE_DISCOVERY_MAX_ATTEMPTS) {
             android.util.Log.w(
-                "RodinAudioHub",
+                "MalachiteAudioHub",
                 "Auto Restore discovery timed out"
             );
             return;
@@ -773,7 +773,7 @@ public final class RodinActivity extends NativeActivity {
     }
     /** Called only when native navigation ownership changes; no polling loop. */
     static boolean isAudioRestoreOwnerActive() {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
 
         return activity != null
                 && !activity.isFinishing()
@@ -781,7 +781,7 @@ public final class RodinActivity extends NativeActivity {
     }
 
     public static void refreshBackFromNative() {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
         if (activity != null) {
             activity.main.removeCallbacks(activity.refresh);
             activity.main.post(activity.refresh);
@@ -1007,7 +1007,7 @@ public final class RodinActivity extends NativeActivity {
      * 3 = enabled and authorized
      */
     public static int audioBluetoothStatus() {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
         if (activity == null) return 0;
 
         BluetoothManager manager =
@@ -1037,7 +1037,7 @@ public final class RodinActivity extends NativeActivity {
      * Returns 1 if the request was dispatched, otherwise 0.
      */
     public static int requestAudioBluetoothPermission() {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
         if (activity == null) return 0;
 
         activity.main.post(() -> {
@@ -1072,7 +1072,7 @@ public final class RodinActivity extends NativeActivity {
      * for the currently selected A2DP device.
      */
     public static String audioCompanionAssociationStatus() {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
 
         if (activity == null ||
                 activity.isFinishing() ||
@@ -1124,7 +1124,7 @@ public final class RodinActivity extends NativeActivity {
      * Request a read-only CDM association check on Android's main thread.
      */
     public static int audioRequestCompanionAssociationStatus() {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
 
         if (activity == null ||
                 activity.isFinishing() ||
@@ -1236,7 +1236,7 @@ public final class RodinActivity extends NativeActivity {
                 getMainExecutor(),
                 new android.companion.CompanionDeviceManager.Callback() {
                     private boolean isCurrentRequest() {
-                        return RodinActivity.current == RodinActivity.this &&
+                        return MalachiteActivity.current == MalachiteActivity.this &&
                             !isFinishing() &&
                             !isDestroyed() &&
                             requestGeneration ==
@@ -1336,7 +1336,7 @@ public final class RodinActivity extends NativeActivity {
             return "PERMISSION_REQUIRED";
         } catch (RuntimeException exception) {
             android.util.Log.e(
-                "RodinAudioHub",
+                "MalachiteAudioHub",
                 "CDM association request failed",
                 exception
             );
@@ -1352,7 +1352,7 @@ public final class RodinActivity extends NativeActivity {
      * This method only schedules the request; it does not grant access.
      */
     public static int audioRequestCompanionAssociation() {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
 
         if (activity == null ||
                 activity.isFinishing() ||
@@ -1414,7 +1414,7 @@ public final class RodinActivity extends NativeActivity {
 
     /** Latest result of the user-initiated CDM authorization flow. */
     public static String audioCompanionAssociationResult() {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
 
         return activity != null
             ? activity.audioCompanionAssociationResult
@@ -1424,14 +1424,14 @@ public final class RodinActivity extends NativeActivity {
 
     /** Latest read-only CDM association result. */
     public static String audioCompanionAssociationStatusResult() {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
         return activity != null
             ? activity.audioCompanionStatusResult
             : "ACTIVITY_UNAVAILABLE";
     }
 
     public static int audioConnectionGeneration() {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
 
         if (activity == null
                 || activity.isFinishing()
@@ -1443,13 +1443,13 @@ public final class RodinActivity extends NativeActivity {
     }
 
     public static String audioConnectedDeviceName() {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
         if (activity == null) return "";
         return activity.audioConnectedDeviceName;
     }
 
     public static String audioConnectedDeviceAddress() {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
 
         if (activity == null
                 || activity.isFinishing()
@@ -1473,7 +1473,7 @@ public final class RodinActivity extends NativeActivity {
     }
 
     public static int audioRefreshConnectedDevice() {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
         if (activity == null) return 0;
 
         activity.audioConnectedDeviceName = "";
@@ -1659,7 +1659,7 @@ public final class RodinActivity extends NativeActivity {
             return "ACTIVITY_UNAVAILABLE";
         }
 
-        RodinActivity activity = this;
+        MalachiteActivity activity = this;
 
         if (activity.checkSelfPermission(
                 Manifest.permission.BLUETOOTH_CONNECT)
@@ -1734,7 +1734,7 @@ public final class RodinActivity extends NativeActivity {
         } catch (java.lang.reflect.InvocationTargetException exception) {
             Throwable cause = exception.getCause();
             android.util.Log.e(
-                "RodinAudioHub",
+                "MalachiteAudioHub",
                 "Bluetooth codec diagnostic invocation failed",
                 cause != null ? cause : exception
             );
@@ -1901,7 +1901,7 @@ public final class RodinActivity extends NativeActivity {
 
     public static String audioApplyCodecPreference(
             int codecType, int sampleRate, int bitsPerSample) {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
 
         if (activity == null) return "ACTIVITY_UNAVAILABLE";
 
@@ -1923,7 +1923,7 @@ public final class RodinActivity extends NativeActivity {
     public static int audioRequestApplyCodecPreference(
             int codecType, int sampleRate, int bitsPerSample,
             int ldacQuality) {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
         if (activity == null) return 0;
 
         final int expectedConnectionGeneration =
@@ -1962,7 +1962,7 @@ public final class RodinActivity extends NativeActivity {
     }
 
     public static int audioCancelPendingCodecApply() {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
 
         if (activity == null
                 || activity.isFinishing()
@@ -1976,14 +1976,14 @@ public final class RodinActivity extends NativeActivity {
     }
 
     public static String audioApplyCodecResult() {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
         return activity != null
             ? activity.audioApplyResult
             : "ACTIVITY_UNAVAILABLE";
     }
 
     public static int audioRequestCodecDiagnostic() {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
         if (activity == null ||
                 activity.isFinishing() ||
                 activity.isDestroyed()) {
@@ -2016,7 +2016,7 @@ public final class RodinActivity extends NativeActivity {
 
     /** Returns the latest read-only diagnostic snapshot. */
     public static String audioCodecDiagnosticResult() {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
         return activity != null
             ? activity.audioCodecDiagnosticResult
             : "ACTIVITY_UNAVAILABLE";
@@ -2026,7 +2026,7 @@ public final class RodinActivity extends NativeActivity {
 
 
     public static int audioRequestSavedProfile() {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
 
         if (activity == null
                 || activity.isFinishing()
@@ -2060,7 +2060,7 @@ public final class RodinActivity extends NativeActivity {
     }
 
     public static String audioSavedProfileQueryResult() {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
 
         return activity != null
             ? activity.audioSavedProfileQueryResult
@@ -2118,7 +2118,7 @@ public final class RodinActivity extends NativeActivity {
     }
 
     public static String audioSavedProfileResult() {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
 
         if (activity == null) return "ACTIVITY_UNAVAILABLE";
 
@@ -2287,7 +2287,7 @@ public final class RodinActivity extends NativeActivity {
     public static int audioRequestSaveDeviceProfile(
             int codecType, int sampleRate, int bitsPerSample,
             int ldacQuality, int expectedConnectionGeneration) {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
 
         if (activity == null
                 || activity.isFinishing()
@@ -2323,7 +2323,7 @@ public final class RodinActivity extends NativeActivity {
     }
 
     public static String audioSaveDeviceProfileResult() {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
 
         return activity != null
             ? activity.audioSaveProfileResult
@@ -2335,7 +2335,7 @@ public final class RodinActivity extends NativeActivity {
             int expectedConnectionGeneration,
             boolean enabled,
             String expectedAddress) {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
 
         if (activity == null
                 || activity.isFinishing()
@@ -2373,7 +2373,7 @@ public final class RodinActivity extends NativeActivity {
     }
 
     public static String audioAutoRestoreResult() {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
         return activity != null
             ? activity.audioAutoRestoreResult
             : "ACTIVITY_UNAVAILABLE";
@@ -2395,7 +2395,7 @@ public final class RodinActivity extends NativeActivity {
             this, address, true);
 
         android.util.Log.i(
-            "RodinAudioCDM",
+            "MalachiteAudioCDM",
             "ASSOCIATION_OBSERVATION=" + result
         );
     }
@@ -2467,7 +2467,7 @@ public final class RodinActivity extends NativeActivity {
                     this, address, enabled);
 
             android.util.Log.i(
-                "RodinAudioCDM",
+                "MalachiteAudioCDM",
                 "AUTO_RESTORE_CDM=" + observationResult
             );
 
@@ -2481,7 +2481,7 @@ public final class RodinActivity extends NativeActivity {
 
                 if (!restored) {
                     android.util.Log.e(
-                        "RodinAudioCDM",
+                        "MalachiteAudioCDM",
                         "AUTO_RESTORE_ROLLBACK_FAILED"
                     );
                     return "AUTO_RESTORE_ROLLBACK_FAILED";
@@ -2511,7 +2511,7 @@ public final class RodinActivity extends NativeActivity {
     public static int audioRequestDeleteDeviceProfile(
             int expectedConnectionGeneration,
             String expectedAddress) {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
 
         if (activity == null
                 || activity.isFinishing()
@@ -2548,7 +2548,7 @@ public final class RodinActivity extends NativeActivity {
     }
 
     public static String audioDeleteDeviceProfileResult() {
-        RodinActivity activity = current;
+        MalachiteActivity activity = current;
 
         return activity != null
             ? activity.audioDeleteProfileResult
@@ -2623,7 +2623,7 @@ public final class RodinActivity extends NativeActivity {
                         this, address, false);
 
                 android.util.Log.i(
-                    "RodinAudioCDM",
+                    "MalachiteAudioCDM",
                     "DELETE_PROFILE_STOP_OBSERVATION=" + stopResult
                 );
 
@@ -2642,7 +2642,7 @@ public final class RodinActivity extends NativeActivity {
                         this, address, true);
 
                 android.util.Log.w(
-                    "RodinAudioCDM",
+                    "MalachiteAudioCDM",
                     "DELETE_PROFILE_RESTORE_OBSERVATION=" + restartResult
                 );
 

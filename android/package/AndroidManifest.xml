@@ -36,16 +36,16 @@
         android:supportsRtl="true">
 
         <activity
-            android:name=".RodinActivity"
+            android:name=".MalachiteActivity"
             android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|screenLayout|uiMode|density|colorMode|assetsPaths"
             android:exported="true"
             android:launchMode="singleTask"
             android:screenOrientation="unspecified"
-            android:theme="@style/Theme.RodinEssential">
+            android:theme="@style/Theme.MalachiteEssential">
 
             <meta-data
                 android:name="android.app.lib_name"
-                android:value="rodin_essential_host" />
+                android:value="malachite_essential_host" />
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

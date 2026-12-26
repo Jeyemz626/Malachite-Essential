@@ -35,13 +35,13 @@ class _BatteryHealthScreenState extends State<BatteryHealthScreen> {
     _ => 'Unavailable',
   };
 
-  String _voltage(RodinBackendSnapshot s) => s.batteryVoltageV == null
+  String _voltage(MalachiteBackendSnapshot s) => s.batteryVoltageV == null
       ? 'Unavailable'
       : '${s.batteryVoltageV!.toStringAsFixed(3)} V';
-  String _current(RodinBackendSnapshot s) => s.batteryCurrentA == null
+  String _current(MalachiteBackendSnapshot s) => s.batteryCurrentA == null
       ? 'Unavailable'
       : '${(s.batteryCurrentA! * 1000).toStringAsFixed(0)} mA';
-  String _temperature(RodinBackendSnapshot s) => s.batteryTempC == null
+  String _temperature(MalachiteBackendSnapshot s) => s.batteryTempC == null
       ? 'Unavailable'
       : '${s.batteryTempC!.toStringAsFixed(1)} °C';
 
@@ -73,13 +73,13 @@ class _BatteryHealthScreenState extends State<BatteryHealthScreen> {
     return FutureBuilder<dynamic>(
       future: _details,
       builder: (BuildContext context, AsyncSnapshot<dynamic> detailState) =>
-          StreamBuilder<RodinBackendSnapshot>(
-            stream: RodinBackend.instance.snapshots,
-            initialData: RodinBackend.instance.latest,
+          StreamBuilder<MalachiteBackendSnapshot>(
+            stream: MalachiteBackend.instance.snapshots,
+            initialData: MalachiteBackend.instance.latest,
             builder: (BuildContext context,
-                AsyncSnapshot<RodinBackendSnapshot> state) {
-              final RodinBackendSnapshot s =
-                  state.data ?? RodinBackend.instance.latest;
+                AsyncSnapshot<MalachiteBackendSnapshot> state) {
+              final MalachiteBackendSnapshot s =
+                  state.data ?? MalachiteBackend.instance.latest;
               final dynamic details = detailState.data is Map
                   ? detailState.data
                   : <String, dynamic>{};
@@ -93,7 +93,7 @@ class _BatteryHealthScreenState extends State<BatteryHealthScreen> {
               final String full = '${details['chargeFull'] ?? 'NA'}';
               final String design = '${details['chargeFullDesign'] ?? 'NA'}';
 
-              return RodinScrollPage(
+              return MalachiteScrollPage(
                 children: <Widget>[
                   DetailHeader(
                     title: 'Battery Health',

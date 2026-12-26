@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 /// Confirmation only: no device settings change until the user confirms.
-class RodinServiceConfirmation extends StatelessWidget {
-  const RodinServiceConfirmation({
+class MalachiteServiceConfirmation extends StatelessWidget {
+  const MalachiteServiceConfirmation({
     required this.reset,
     required this.surfaceBuilder,
     required this.cornerRadius,

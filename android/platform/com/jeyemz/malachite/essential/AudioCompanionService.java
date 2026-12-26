@@ -9,7 +9,7 @@ import android.util.Log;
 public final class AudioCompanionService
         extends CompanionDeviceService {
 
-    private static final String TAG = "RodinAudioCDM";
+    private static final String TAG = "MalachiteAudioCDM";
 
     @Override
     public void onCreate() {

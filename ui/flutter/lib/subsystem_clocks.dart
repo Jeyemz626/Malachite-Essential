@@ -76,11 +76,11 @@ class _SubsystemClocksScreenState extends State<SubsystemClocksScreen>
           _state = Map<String, dynamic>.from(data as Map);
           _error = null;
         });
-      RodinHaptics.confirm();
+      MalachiteHaptics.confirm();
       return true;
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
-      RodinHaptics.reject();
+      MalachiteHaptics.reject();
       return false;
     } finally {
       if (mounted) setState(() => _busy = null);
@@ -134,7 +134,7 @@ class _SubsystemClocksScreenState extends State<SubsystemClocksScreen>
   }
 
   @override
-  Widget build(BuildContext context) => RodinScrollPage(
+  Widget build(BuildContext context) => MalachiteScrollPage(
     children: <Widget>[
       DetailHeader(title: 'Memory DVFS', onBack: widget.onBack),
       const SizedBox(height: 4),
@@ -333,7 +333,7 @@ class _SubsystemFrequencyCardState extends State<_SubsystemFrequencyCard> {
       : 'Unavailable';
   void _mode(bool exact) {
     if (_exact == exact) return;
-    RodinHaptics.segment();
+    MalachiteHaptics.segment();
     setState(() {
       _exact = exact;
       if (exact) {
@@ -356,7 +356,7 @@ class _SubsystemFrequencyCardState extends State<_SubsystemFrequencyCard> {
   }
 
   Future<void> _reset() async {
-    RodinHaptics.tap();
+    MalachiteHaptics.tap();
     setState(() => _sending = true);
     final accepted = await widget.onReset();
     if (mounted)
@@ -517,10 +517,10 @@ class _SubsystemFrequencyCardState extends State<_SubsystemFrequencyCard> {
           ),
           const SizedBox(height: 12),
           AnimatedSize(
-            duration: RodinInteractionSettings.motionDuration(220),
+            duration: MalachiteInteractionSettings.motionDuration(220),
             curve: Curves.easeOutCubic,
             child: AnimatedSwitcher(
-              duration: RodinInteractionSettings.motionDuration(180),
+              duration: MalachiteInteractionSettings.motionDuration(180),
               child: !ready
                   ? const Padding(
                       key: ValueKey('unavailable'),
@@ -547,7 +547,7 @@ class _SubsystemFrequencyCardState extends State<_SubsystemFrequencyCard> {
                           activeColor: accent,
                           label: _hz(_max),
                           onChangeStart: enabled
-                              ? (_) => RodinHaptics.segment()
+                              ? (_) => MalachiteHaptics.segment()
                               : null,
                           onChanged: enabled
                               ? (value) {
@@ -558,11 +558,11 @@ class _SubsystemFrequencyCardState extends State<_SubsystemFrequencyCard> {
                                     _max = hz;
                                     _dirty = true;
                                   });
-                                  RodinHaptics.frequentSegment();
+                                  MalachiteHaptics.frequentSegment();
                                 }
                               : null,
                           onChangeEnd: enabled
-                              ? (_) => RodinHaptics.confirm()
+                              ? (_) => MalachiteHaptics.confirm()
                               : null,
                         ),
                       ],
@@ -589,7 +589,7 @@ class _SubsystemFrequencyCardState extends State<_SubsystemFrequencyCard> {
                           activeColor: accent,
                           labels: RangeLabels(_hz(_min), _hz(_max)),
                           onChangeStart: enabled
-                              ? (_) => RodinHaptics.segment()
+                              ? (_) => MalachiteHaptics.segment()
                               : null,
                           onChanged: enabled
                               ? (value) {
@@ -601,11 +601,11 @@ class _SubsystemFrequencyCardState extends State<_SubsystemFrequencyCard> {
                                     _max = max;
                                     _dirty = true;
                                   });
-                                  RodinHaptics.frequentSegment();
+                                  MalachiteHaptics.frequentSegment();
                                 }
                               : null,
                           onChangeEnd: enabled
-                              ? (_) => RodinHaptics.confirm()
+                              ? (_) => MalachiteHaptics.confirm()
                               : null,
                         ),
                       ],

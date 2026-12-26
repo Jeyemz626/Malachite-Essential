@@ -79,9 +79,9 @@ final class AudioBackend {
     try {
       _requestCompanionAssociation ??=
           ffi.DynamicLibrary.open(
-            'librodin_essential_host.so',
+            'libmalachite_essential_host.so',
           ).lookupFunction<_AudioStatusNative, _AudioStatusDart>(
-            'rodin_host_audio_request_companion_association',
+            'malachite_host_audio_request_companion_association',
           );
 
       return _requestCompanionAssociation!() == 1;
@@ -94,9 +94,9 @@ final class AudioBackend {
     try {
       _requestCompanionStatus ??=
           ffi.DynamicLibrary.open(
-            'librodin_essential_host.so',
+            'libmalachite_essential_host.so',
           ).lookupFunction<_AudioStatusNative, _AudioStatusDart>(
-            'rodin_host_audio_request_companion_status',
+            'malachite_host_audio_request_companion_status',
           );
 
       return _requestCompanionStatus!() == 1;
@@ -123,9 +123,9 @@ final class AudioBackend {
 
       _readCompanionStatusResult ??=
           ffi.DynamicLibrary.open(
-            'librodin_essential_host.so',
+            'libmalachite_essential_host.so',
           ).lookupFunction<_AudioDeviceNameNative, _AudioDeviceNameDart>(
-            'rodin_host_audio_companion_status_result',
+            'malachite_host_audio_companion_status_result',
           );
 
       buffer = allocate(capacity);
@@ -178,9 +178,9 @@ final class AudioBackend {
 
       _readCompanionAssociationResult ??=
           ffi.DynamicLibrary.open(
-            'librodin_essential_host.so',
+            'libmalachite_essential_host.so',
           ).lookupFunction<_AudioDeviceNameNative, _AudioDeviceNameDart>(
-            'rodin_host_audio_companion_association_result',
+            'malachite_host_audio_companion_association_result',
           );
 
       buffer = allocate(capacity);
@@ -221,9 +221,9 @@ final class AudioBackend {
     try {
       _readConnectionGeneration ??=
           ffi.DynamicLibrary.open(
-            'librodin_essential_host.so',
+            'libmalachite_essential_host.so',
           ).lookupFunction<_AudioStatusNative, _AudioStatusDart>(
-            'rodin_host_audio_connection_generation',
+            'malachite_host_audio_connection_generation',
           );
 
       return _readConnectionGeneration!();
@@ -237,9 +237,9 @@ final class AudioBackend {
     try {
       _requestSavedProfile ??=
           ffi.DynamicLibrary.open(
-            'librodin_essential_host.so',
+            'libmalachite_essential_host.so',
           ).lookupFunction<_AudioStatusNative, _AudioStatusDart>(
-            'rodin_host_audio_request_saved_profile',
+            'malachite_host_audio_request_saved_profile',
           );
 
       return _requestSavedProfile!() == 1;
@@ -267,9 +267,9 @@ final class AudioBackend {
 
       _readSavedProfileResult ??=
           ffi.DynamicLibrary.open(
-            'librodin_essential_host.so',
+            'libmalachite_essential_host.so',
           ).lookupFunction<_AudioDeviceNameNative, _AudioDeviceNameDart>(
-            'rodin_host_audio_saved_profile_result',
+            'malachite_host_audio_saved_profile_result',
           );
 
       buffer = allocate(capacity);
@@ -308,9 +308,9 @@ final class AudioBackend {
     try {
       _requestCodecDiagnostic ??=
           ffi.DynamicLibrary.open(
-            'librodin_essential_host.so',
+            'libmalachite_essential_host.so',
           ).lookupFunction<_AudioStatusNative, _AudioStatusDart>(
-            'rodin_host_audio_request_codec_diagnostic',
+            'malachite_host_audio_request_codec_diagnostic',
           );
 
       return _requestCodecDiagnostic!() == 1;
@@ -328,9 +328,9 @@ final class AudioBackend {
     try {
       _requestDeleteProfile ??=
           ffi.DynamicLibrary.open(
-            'librodin_essential_host.so',
+            'libmalachite_essential_host.so',
           ).lookupFunction<_AudioDeleteNative, _AudioDeleteDart>(
-            'rodin_host_audio_request_delete_profile',
+            'malachite_host_audio_request_delete_profile',
           );
 
       return _requestDeleteProfile!(connectionGeneration) == 1;
@@ -348,9 +348,9 @@ final class AudioBackend {
     try {
       _requestSaveProfile ??=
           ffi.DynamicLibrary.open(
-            'librodin_essential_host.so',
+            'libmalachite_essential_host.so',
           ).lookupFunction<_AudioSaveNative, _AudioSaveDart>(
-            'rodin_host_audio_request_save_profile',
+            'malachite_host_audio_request_save_profile',
           );
 
       return _requestSaveProfile!(
@@ -375,9 +375,9 @@ final class AudioBackend {
     try {
       _requestSaveProfileWithQuality ??=
           ffi.DynamicLibrary.open(
-            'librodin_essential_host.so',
+            'libmalachite_essential_host.so',
           ).lookupFunction<_AudioSaveQualityNative, _AudioSaveQualityDart>(
-            'rodin_host_audio_request_save_profile_with_quality',
+            'malachite_host_audio_request_save_profile_with_quality',
           );
 
       return _requestSaveProfileWithQuality!(
@@ -411,9 +411,9 @@ final class AudioBackend {
 
       _readSaveProfileResult ??=
           ffi.DynamicLibrary.open(
-            'librodin_essential_host.so',
+            'libmalachite_essential_host.so',
           ).lookupFunction<_AudioDeviceNameNative, _AudioDeviceNameDart>(
-            'rodin_host_audio_save_profile_result',
+            'malachite_host_audio_save_profile_result',
           );
 
       buffer = allocate(capacity);
@@ -456,9 +456,9 @@ final class AudioBackend {
     try {
       _requestSetAutoRestore ??=
           ffi.DynamicLibrary.open(
-            'librodin_essential_host.so',
+            'libmalachite_essential_host.so',
           ).lookupFunction<_AudioAutoRestoreNative, _AudioAutoRestoreDart>(
-            'rodin_host_audio_request_set_auto_restore',
+            'malachite_host_audio_request_set_auto_restore',
           );
 
       return _requestSetAutoRestore!(connectionGeneration, enabled ? 1 : 0) ==
@@ -485,9 +485,9 @@ final class AudioBackend {
 
       _readAutoRestoreResult ??=
           ffi.DynamicLibrary.open(
-            'librodin_essential_host.so',
+            'libmalachite_essential_host.so',
           ).lookupFunction<_AudioDeviceNameNative, _AudioDeviceNameDart>(
-            'rodin_host_audio_auto_restore_result',
+            'malachite_host_audio_auto_restore_result',
           );
 
       buffer = allocate(capacity);
@@ -532,9 +532,9 @@ final class AudioBackend {
 
       _readDeleteProfileResult ??=
           ffi.DynamicLibrary.open(
-            'librodin_essential_host.so',
+            'libmalachite_essential_host.so',
           ).lookupFunction<_AudioDeviceNameNative, _AudioDeviceNameDart>(
-            'rodin_host_audio_delete_profile_result',
+            'malachite_host_audio_delete_profile_result',
           );
 
       buffer = allocate(capacity);
@@ -573,9 +573,9 @@ final class AudioBackend {
     try {
       _requestApplyCodec ??=
           ffi.DynamicLibrary.open(
-            'librodin_essential_host.so',
+            'libmalachite_essential_host.so',
           ).lookupFunction<_AudioApplyNative, _AudioApplyDart>(
-            'rodin_host_audio_request_apply_codec',
+            'malachite_host_audio_request_apply_codec',
           );
 
       return _requestApplyCodec!(codec, sampleRate, bitDepth) == 1;
@@ -593,9 +593,9 @@ final class AudioBackend {
     try {
       _requestApplyCodecWithQuality ??=
           ffi.DynamicLibrary.open(
-            'librodin_essential_host.so',
+            'libmalachite_essential_host.so',
           ).lookupFunction<_AudioApplyQualityNative, _AudioApplyQualityDart>(
-            'rodin_host_audio_request_apply_codec_with_quality',
+            'malachite_host_audio_request_apply_codec_with_quality',
           );
 
       return _requestApplyCodecWithQuality!(
@@ -614,9 +614,9 @@ final class AudioBackend {
     try {
       _cancelPendingApply ??=
           ffi.DynamicLibrary.open(
-            'librodin_essential_host.so',
+            'libmalachite_essential_host.so',
           ).lookupFunction<_AudioStatusNative, _AudioStatusDart>(
-            'rodin_host_audio_cancel_pending_apply',
+            'malachite_host_audio_cancel_pending_apply',
           );
 
       return _cancelPendingApply!() == 1;
@@ -643,9 +643,9 @@ final class AudioBackend {
 
       _readApplyCodecResult ??=
           ffi.DynamicLibrary.open(
-            'librodin_essential_host.so',
+            'libmalachite_essential_host.so',
           ).lookupFunction<_AudioDeviceNameNative, _AudioDeviceNameDart>(
-            'rodin_host_audio_apply_codec_result',
+            'malachite_host_audio_apply_codec_result',
           );
 
       buffer = allocate(capacity);
@@ -698,9 +698,9 @@ final class AudioBackend {
 
       _readCodecDiagnostic ??=
           ffi.DynamicLibrary.open(
-            'librodin_essential_host.so',
+            'libmalachite_essential_host.so',
           ).lookupFunction<_AudioDeviceNameNative, _AudioDeviceNameDart>(
-            'rodin_host_audio_codec_diagnostic_result',
+            'malachite_host_audio_codec_diagnostic_result',
           );
 
       buffer = allocate(capacity);
@@ -737,9 +737,9 @@ final class AudioBackend {
 
   bool refreshConnectedDevice() {
     try {
-      _refreshDevice ??= ffi.DynamicLibrary.open('librodin_essential_host.so')
+      _refreshDevice ??= ffi.DynamicLibrary.open('libmalachite_essential_host.so')
           .lookupFunction<_AudioStatusNative, _AudioStatusDart>(
-            'rodin_host_audio_refresh_device',
+            'malachite_host_audio_refresh_device',
           );
 
       return _refreshDevice!() == 1;
@@ -764,9 +764,9 @@ final class AudioBackend {
         'free',
       );
 
-      _readDeviceName ??= ffi.DynamicLibrary.open('librodin_essential_host.so')
+      _readDeviceName ??= ffi.DynamicLibrary.open('libmalachite_essential_host.so')
           .lookupFunction<_AudioDeviceNameNative, _AudioDeviceNameDart>(
-            'rodin_host_audio_device_name',
+            'malachite_host_audio_device_name',
           );
 
       buffer = allocate(capacity);
@@ -798,9 +798,9 @@ final class AudioBackend {
     try {
       _readPermissionGeneration ??=
           ffi.DynamicLibrary.open(
-            'librodin_essential_host.so',
+            'libmalachite_essential_host.so',
           ).lookupFunction<_AudioStatusNative, _AudioStatusDart>(
-            'rodin_host_audio_permission_generation',
+            'malachite_host_audio_permission_generation',
           );
 
       return _readPermissionGeneration!();
@@ -813,9 +813,9 @@ final class AudioBackend {
     try {
       _requestPermission ??=
           ffi.DynamicLibrary.open(
-            'librodin_essential_host.so',
+            'libmalachite_essential_host.so',
           ).lookupFunction<_AudioStatusNative, _AudioStatusDart>(
-            'rodin_host_audio_request_permission',
+            'malachite_host_audio_request_permission',
           );
 
       return _requestPermission!() == 1;
@@ -826,9 +826,9 @@ final class AudioBackend {
 
   AudioBluetoothStatus get bluetoothStatus {
     try {
-      _readStatus ??= ffi.DynamicLibrary.open('librodin_essential_host.so')
+      _readStatus ??= ffi.DynamicLibrary.open('libmalachite_essential_host.so')
           .lookupFunction<_AudioStatusNative, _AudioStatusDart>(
-            'rodin_host_audio_bluetooth_status',
+            'malachite_host_audio_bluetooth_status',
           );
 
       final int value = _readStatus!();

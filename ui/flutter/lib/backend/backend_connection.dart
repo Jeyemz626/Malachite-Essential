@@ -1,9 +1,9 @@
-enum RodinConnectionState {
+enum MalachiteConnectionState {
   connecting,
   online,
   offline;
 
-  static RodinConnectionState fromNative(int status) => switch (status) {
+  static MalachiteConnectionState fromNative(int status) => switch (status) {
     1 => online,
     0 => offline,
     _ => connecting,

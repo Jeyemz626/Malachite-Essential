@@ -1,0 +1,3 @@
+# Public daemon types referenced by Malachite's vendor policy.
+type malachite_daemon, domain, coredomain;
+type malachite_daemon_exec, system_file_type, exec_type, file_type;

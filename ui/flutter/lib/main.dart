@@ -19,7 +19,7 @@ import 'touch_light.dart';
 import 'hub_headline.dart';
 import 'motion_diagnostics.dart';
 
-import 'backend/rodin_backend.dart';
+import 'backend/malachite_backend.dart';
 import 'backend/per_app_backend.dart';
 import 'backend/bypass_telemetry.dart';
 import 'bypass_threshold_selector.dart';
@@ -31,6 +31,8 @@ import 'slider_style.dart';
 import 'surface_lines.dart';
 import 'audio_hub.dart';
 
+import 'charge_limit_selector.dart';
+
 part 'system_colors.dart';
 part 'per_app_controls.dart';
 part 'battery_health.dart';
@@ -41,19 +43,19 @@ part 'subsystem_clocks.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const _RodinLaunchFrame());
+  runApp(const _MalachiteLaunchFrame());
 
-  unawaited(RodinThemeController.bootstrap());
+  unawaited(MalachiteThemeController.bootstrap());
   WidgetsBinding.instance.addPostFrameCallback((_) {
     // Native startup is already connecting asynchronously. Read that cache
     // before building the dashboard, without delaying the initial white frame.
-    RodinBackend.instance.start();
-    runApp(const RodinEssentialApp());
+    MalachiteBackend.instance.start();
+    runApp(const MalachiteEssentialApp());
   });
 }
 
-class _RodinLaunchFrame extends StatelessWidget {
-  const _RodinLaunchFrame();
+class _MalachiteLaunchFrame extends StatelessWidget {
+  const _MalachiteLaunchFrame();
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +63,7 @@ class _RodinLaunchFrame extends StatelessWidget {
   }
 }
 
-enum RodinScreen {
+enum MalachiteScreen {
   home,
   hubs,
   support,
@@ -83,82 +85,82 @@ enum RodinScreen {
   gameMonitor,
 }
 
-extension RodinScreenName on RodinScreen {
+extension MalachiteScreenName on MalachiteScreen {
   String get title {
     switch (this) {
-      case RodinScreen.home:
+      case MalachiteScreen.home:
         return 'Malachite Essential';
-      case RodinScreen.hubs:
+      case MalachiteScreen.hubs:
         return 'Control Hubs';
-      case RodinScreen.support:
+      case MalachiteScreen.support:
         return 'Community & Support';
-      case RodinScreen.settings:
+      case MalachiteScreen.settings:
         return 'Settings';
-      case RodinScreen.charging:
+      case MalachiteScreen.charging:
         return 'Charging';
-      case RodinScreen.batteryHealth:
+      case MalachiteScreen.batteryHealth:
         return 'Battery Health';
-      case RodinScreen.touchBoost:
+      case MalachiteScreen.touchBoost:
         return 'Touch Response';
-      case RodinScreen.displayStudio:
+      case MalachiteScreen.displayStudio:
         return 'Display Studio';
-      case RodinScreen.cpuControl:
+      case MalachiteScreen.cpuControl:
         return 'CPU Core & Frequency';
-      case RodinScreen.advancedConfiguration:
+      case MalachiteScreen.advancedConfiguration:
         return 'Advanced Configuration';
-      case RodinScreen.resolution:
+      case MalachiteScreen.resolution:
         return 'Resolution';
-      case RodinScreen.diagnostics:
+      case MalachiteScreen.diagnostics:
         return 'Diagnostics';
-      case RodinScreen.zramSwap:
+      case MalachiteScreen.zramSwap:
         return 'ZRAM & Swap Manager';
-      case RodinScreen.maliGpu:
+      case MalachiteScreen.maliGpu:
         return 'MediaTek Mali GPU & GED';
-      case RodinScreen.systemColors:
+      case MalachiteScreen.systemColors:
         return 'System Colors';
-      case RodinScreen.perAppControls:
+      case MalachiteScreen.perAppControls:
         return 'Per-App Controls';
-      case RodinScreen.subsystemClocks:
+      case MalachiteScreen.subsystemClocks:
         return 'Memory DVFS';
-      case RodinScreen.gameMonitor:
+      case MalachiteScreen.gameMonitor:
         return 'Game Monitor';
-      case RodinScreen.audioHub:
+      case MalachiteScreen.audioHub:
         return 'Audio Hub';
     }
   }
 
   bool get isRoot =>
-      this == RodinScreen.home ||
-      this == RodinScreen.hubs ||
-      this == RodinScreen.support ||
-      this == RodinScreen.settings;
+      this == MalachiteScreen.home ||
+      this == MalachiteScreen.hubs ||
+      this == MalachiteScreen.support ||
+      this == MalachiteScreen.settings;
 }
 
-enum RodinThemePreference { system, light, dark }
+enum MalachiteThemePreference { system, light, dark }
 
-class RodinThemeController {
-  const RodinThemeController._();
+class MalachiteThemeController {
+  const MalachiteThemeController._();
 
   static final ValueNotifier<ThemeMode> mode = ValueNotifier<ThemeMode>(
     ThemeMode.system,
   );
 
-  static ThemeMode themeMode(RodinThemePreference preference) {
+  static ThemeMode themeMode(MalachiteThemePreference preference) {
     return switch (preference) {
-      RodinThemePreference.system => ThemeMode.system,
-      RodinThemePreference.light => ThemeMode.light,
-      RodinThemePreference.dark => ThemeMode.dark,
+      MalachiteThemePreference.system => ThemeMode.system,
+      MalachiteThemePreference.light => ThemeMode.light,
+      MalachiteThemePreference.dark => ThemeMode.dark,
     };
   }
 
-  static RodinThemePreference preferenceFromName(String? name) {
-    return RodinThemePreference.values.firstWhere(
-      (RodinThemePreference value) => value.name == name,
-      orElse: () => RodinThemePreference.system,
+  static MalachiteThemePreference preferenceFromName(String? name) {
+    return MalachiteThemePreference.values.firstWhere(
+      (MalachiteThemePreference value) => value.name == name,
+      orElse: () => MalachiteThemePreference.system,
     );
   }
 
-  static void setPreference(RodinThemePreference preference) {
+  static void setPreference(MalachiteThemePreference preference) {
     mode.value = themeMode(preference);
   }
 
@@ -166,7 +168,7 @@ class RodinThemeController {
     try {
       final File file = File(
         '${Directory.systemTemp.parent.path}'
-        '/files/rodin-appearance.json',
+        '/files/malachite-appearance.json',
       );
 
       if (!await file.exists()) {
@@ -186,8 +188,8 @@ class RodinThemeController {
   }
 }
 
-class RodinEssentialApp extends StatelessWidget {
-  const RodinEssentialApp({super.key});
+class MalachiteEssentialApp extends StatelessWidget {
+  const MalachiteEssentialApp({super.key});
 
   static const Color _darkBackground = Color(0xFF000000);
   static const Color _darkSurface = Color(0xFF000000);
@@ -212,12 +214,12 @@ class RodinEssentialApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<ThemeMode>(
-      valueListenable: RodinThemeController.mode,
+      valueListenable: MalachiteThemeController.mode,
       builder: (BuildContext context, ThemeMode themeMode, Widget? child) {
         return MaterialApp(
           title: 'Malachite Essential',
           debugShowCheckedModeBanner: false,
-          scrollBehavior: const RodinScrollBehavior(),
+          scrollBehavior: const MalachiteScrollBehavior(),
           themeMode: themeMode,
           theme: _theme(
             brightness: Brightness.light,
@@ -243,7 +245,7 @@ class RodinEssentialApp extends StatelessWidget {
             onSurfaceVariant: _darkOnSurfaceVariant,
             outline: _darkOutline,
           ),
-          home: const RodinShell(),
+          home: const MalachiteShell(),
         );
       },
     );
@@ -290,45 +292,45 @@ class RodinEssentialApp extends StatelessWidget {
         outline: outline,
       ),
       textTheme: textTheme.apply(bodyColor: onSurface, displayColor: onSurface),
-      sliderTheme: rodinSliderTheme(accent: primary, outline: outline),
+      sliderTheme: malachiteSliderTheme(accent: primary, outline: outline),
       dividerTheme: DividerThemeData(
-        color: RodinSurfaceLines.divider(scheme),
+        color: MalachiteSurfaceLines.divider(scheme),
         thickness: 0.8,
       ),
     );
   }
 }
 
-class RodinShell extends StatefulWidget {
-  const RodinShell({super.key});
+class MalachiteShell extends StatefulWidget {
+  const MalachiteShell({super.key});
 
   @override
-  State<RodinShell> createState() => _RodinShellState();
+  State<MalachiteShell> createState() => _MalachiteShellState();
 }
 
-class _RodinShellState extends State<RodinShell>
+class _MalachiteShellState extends State<MalachiteShell>
     with WidgetsBindingObserver, SingleTickerProviderStateMixin {
-  static const List<RodinScreen> _rootOrder = <RodinScreen>[
-    RodinScreen.home,
-    RodinScreen.hubs,
-    RodinScreen.support,
-    RodinScreen.settings,
+  static const List<MalachiteScreen> _rootOrder = <MalachiteScreen>[
+    MalachiteScreen.home,
+    MalachiteScreen.hubs,
+    MalachiteScreen.support,
+    MalachiteScreen.settings,
   ];
 
   final PageController _rootController = PageController(initialPage: 0);
-  final GlobalKey<RodinRootPagerState> _rootPagerKey =
-      GlobalKey<RodinRootPagerState>();
-  final ValueNotifier<RodinAppearanceConfig> _appearance =
-      ValueNotifier<RodinAppearanceConfig>(
-        const RodinAppearanceConfig.defaults(),
+  final GlobalKey<MalachiteRootPagerState> _rootPagerKey =
+      GlobalKey<MalachiteRootPagerState>();
+  final ValueNotifier<MalachiteAppearanceConfig> _appearance =
+      ValueNotifier<MalachiteAppearanceConfig>(
+        const MalachiteAppearanceConfig.defaults(),
       );
 
-  RodinScreen _screen = RodinScreen.home;
-  RodinScreen _detailBackTarget = RodinScreen.home;
-  RodinScreen? _nestedDetailBackTarget;
+  MalachiteScreen _screen = MalachiteScreen.home;
+  MalachiteScreen _detailBackTarget = MalachiteScreen.home;
+  MalachiteScreen? _nestedDetailBackTarget;
   bool _rootSwipeLocked = false;
   bool _rootNavAnimating = false;
-  RodinScreen? _rootNavTarget;
+  MalachiteScreen? _rootNavTarget;
   int _rootNavRevision = 0;
   int _bypassFocusRevision = 0;
   late final VoidCallback _interactionRevisionListener;
@@ -337,15 +339,15 @@ class _RodinShellState extends State<RodinShell>
 
   File get _appearanceFile {
     final Directory parent = Directory.systemTemp.parent;
-    return File('${parent.path}/files/rodin-appearance.json');
+    return File('${parent.path}/files/malachite-appearance.json');
   }
 
-  int _rootIndex(RodinScreen screen) {
+  int _rootIndex(MalachiteScreen screen) {
     final int index = _rootOrder.indexOf(screen);
     return index < 0 ? 0 : index;
   }
 
-  RodinScreen _visualRoot() {
+  MalachiteScreen _visualRoot() {
     return _screen.isRoot ? _screen : _detailBackTarget;
   }
 
@@ -356,7 +358,7 @@ class _RodinShellState extends State<RodinShell>
     _backSettle = AnimationController.unbounded(vsync: this, value: 0)
       ..addListener(
         () =>
-            RodinBackMotion.progress.value = _backSettle.value.clamp(0.0, 1.0),
+            MalachiteBackMotion.progress.value = _backSettle.value.clamp(0.0, 1.0),
       );
 
     _interactionRevisionListener = () {
@@ -367,11 +369,11 @@ class _RodinShellState extends State<RodinShell>
       setState(() {});
     };
 
-    RodinInteractionSettings.revision.addListener(_interactionRevisionListener);
+    MalachiteInteractionSettings.revision.addListener(_interactionRevisionListener);
 
-    RodinInteractionSettings.load();
-    RodinBackend.instance.setBackIntercept(false);
-    RodinBackend.instance.listenBackGesture(_handleBackGesture);
+    MalachiteInteractionSettings.load();
+    MalachiteBackend.instance.setBackIntercept(false);
+    MalachiteBackend.instance.listenBackGesture(_handleBackGesture);
     _startBackPolling();
 
     _loadAppearance();
@@ -381,11 +383,11 @@ class _RodinShellState extends State<RodinShell>
     _nativeBackPoll?.cancel();
     _nativeBackPoll = Timer.periodic(const Duration(milliseconds: 16), (_) {
       if (!mounted) return;
-      final backend = RodinBackend.instance;
+      final backend = MalachiteBackend.instance;
       if (backend.consumeBypassSettingsRequest()) {
         _backSettle.stop();
         _backSettle.value = 0;
-        _openDetail(RodinScreen.charging);
+        _openDetail(MalachiteScreen.charging);
         setState(() => _bypassFocusRevision++);
         return;
       }
@@ -393,8 +395,8 @@ class _RodinShellState extends State<RodinShell>
       final requested = backend.consumeBackRequest();
       if (packet != 0) {
         _handleBackGesture(packet);
-      } else if (requested && _screen != RodinScreen.home) {
-        RodinBackMotion.committedProgress = 0;
+      } else if (requested && _screen != MalachiteScreen.home) {
+        MalachiteBackMotion.committedProgress = 0;
         _back();
       }
     });
@@ -404,21 +406,21 @@ class _RodinShellState extends State<RodinShell>
     if (!mounted) return;
     final phase = packet >> 16;
     if (phase == 1 || phase == 2) {
-      if (phase == 1) RodinMotionDiagnostics.begin((packet & 32768) != 0);
+      if (phase == 1) MalachiteMotionDiagnostics.begin((packet & 32768) != 0);
       _backSettle.stop();
-      RodinBackMotion.committedProgress = 0;
-      RodinBackMotion.nested = RodinNestedBackController.canPreview;
-      RodinBackMotion.rightEdge = (packet & 32768) != 0;
+      MalachiteBackMotion.committedProgress = 0;
+      MalachiteBackMotion.nested = MalachiteNestedBackController.canPreview;
+      MalachiteBackMotion.rightEdge = (packet & 32768) != 0;
       if (!Navigator.of(context).canPop())
         _backSettle.value = (packet & 32767) / 10000.0;
     } else if (phase == 3) {
-      RodinMotionDiagnostics.end();
-      _backSettle.animateWith(RodinMotion.cancelBack(_backSettle.value));
-    } else if (phase == 4 && _screen != RodinScreen.home) {
-      RodinMotionDiagnostics.end();
+      MalachiteMotionDiagnostics.end();
+      _backSettle.animateWith(MalachiteMotion.cancelBack(_backSettle.value));
+    } else if (phase == 4 && _screen != MalachiteScreen.home) {
+      MalachiteMotionDiagnostics.end();
       _backSettle.stop();
-      RodinBackMotion.rightEdge = (packet & 32768) != 0;
-      RodinBackMotion.committedProgress = _backSettle.value.clamp(0.0, 1.0);
+      MalachiteBackMotion.rightEdge = (packet & 32768) != 0;
+      MalachiteBackMotion.committedProgress = _backSettle.value.clamp(0.0, 1.0);
       _back();
       _backSettle.value = 0;
     }
@@ -434,7 +436,7 @@ class _RodinShellState extends State<RodinShell>
       // An interrupted edge gesture must not keep a frozen page on resume.
       _backSettle.stop();
       _backSettle.value = 0;
-      RodinBackMotion.committedProgress = 0;
+      MalachiteBackMotion.committedProgress = 0;
     }
   }
 
@@ -447,7 +449,7 @@ class _RodinShellState extends State<RodinShell>
 
       final String raw = await file.readAsString();
       final Object? decoded = jsonDecode(raw);
-      final RodinAppearanceConfig config = RodinAppearanceConfig.fromJson(
+      final MalachiteAppearanceConfig config = MalachiteAppearanceConfig.fromJson(
         decoded,
       );
 
@@ -456,7 +458,7 @@ class _RodinShellState extends State<RodinShell>
       }
 
       _appearance.value = config;
-      RodinThemeController.setPreference(config.themePreference);
+      MalachiteThemeController.setPreference(config.themePreference);
     } catch (_) {
       // Appearance must never block app boot.
     }
@@ -475,8 +477,8 @@ class _RodinShellState extends State<RodinShell>
     }
   }
 
-  void _setThemePreference(RodinThemePreference preference) {
-    RodinThemeController.setPreference(preference);
+  void _setThemePreference(MalachiteThemePreference preference) {
+    MalachiteThemeController.setPreference(preference);
 
     _appearance.value = _appearance.value.copyWith(themePreference: preference);
 
@@ -510,14 +512,14 @@ class _RodinShellState extends State<RodinShell>
 
   void _setCustomBackgroundPath(String path) {
     _appearance.value = _appearance.value.copyWith(
-      backgroundStyle: RodinBackgroundStyle.custom,
+      backgroundStyle: MalachiteBackgroundStyle.custom,
       customPath: path,
     );
 
     _persistAppearance();
   }
 
-  void _setBackgroundStyle(RodinBackgroundStyle style) {
+  void _setBackgroundStyle(MalachiteBackgroundStyle style) {
     _appearance.value = _appearance.value.copyWith(backgroundStyle: style);
     _persistAppearance();
   }
@@ -534,9 +536,9 @@ class _RodinShellState extends State<RodinShell>
   }
 
   void _resetAppearance() {
-    const RodinAppearanceConfig defaults = RodinAppearanceConfig.defaults();
+    const MalachiteAppearanceConfig defaults = MalachiteAppearanceConfig.defaults();
 
-    RodinThemeController.setPreference(defaults.themePreference);
+    MalachiteThemeController.setPreference(defaults.themePreference);
 
     _appearance.value = defaults;
     _persistAppearance();
@@ -550,10 +552,10 @@ class _RodinShellState extends State<RodinShell>
   }
 
   void _syncNativeBackInterception() {
-    RodinBackend.instance.setBackIntercept(_screen != RodinScreen.home);
+    MalachiteBackend.instance.setBackIntercept(_screen != MalachiteScreen.home);
   }
 
-  void _selectRoot(RodinScreen screen) {
+  void _selectRoot(MalachiteScreen screen) {
     if (!screen.isRoot) {
       return;
     }
@@ -561,8 +563,8 @@ class _RodinShellState extends State<RodinShell>
     final int target = _rootIndex(screen);
     final revision = ++_rootNavRevision;
     _rootPagerKey.currentState?.prepareJump(target);
-    RodinMotionDiagnostics.begin(false, label: 'tab-${screen.name}');
-    RodinMotionDiagnostics.end();
+    MalachiteMotionDiagnostics.begin(false, label: 'tab-${screen.name}');
+    MalachiteMotionDiagnostics.end();
 
     setState(() {
       _screen = screen;
@@ -582,7 +584,7 @@ class _RodinShellState extends State<RodinShell>
         _rootController
             .animateToPage(
               target,
-              duration: RodinInteractionSettings.motionDuration(260),
+              duration: MalachiteInteractionSettings.motionDuration(260),
               curve: Curves.easeOutCubic,
             )
             .whenComplete(() {
@@ -630,7 +632,7 @@ class _RodinShellState extends State<RodinShell>
       return;
     }
 
-    final RodinScreen next = _rootOrder[index];
+    final MalachiteScreen next = _rootOrder[index];
 
     if (_rootNavAnimating && _rootNavTarget != null && next != _rootNavTarget) {
       return;
@@ -649,15 +651,15 @@ class _RodinShellState extends State<RodinShell>
     _syncNativeBackInterception();
   }
 
-  void _openDetail(RodinScreen screen) {
+  void _openDetail(MalachiteScreen screen) {
     if (screen.isRoot) {
       _selectRoot(screen);
       return;
     }
 
-    RodinBackMotion.committedProgress = 0;
-    RodinMotionDiagnostics.begin(false, label: 'open-${screen.name}');
-    RodinMotionDiagnostics.end();
+    MalachiteBackMotion.committedProgress = 0;
+    MalachiteMotionDiagnostics.begin(false, label: 'open-${screen.name}');
+    MalachiteMotionDiagnostics.end();
 
     setState(() {
       if (_screen.isRoot) {
@@ -671,13 +673,13 @@ class _RodinShellState extends State<RodinShell>
   }
 
   // ignore: unused_element
-  void _openNestedDetail(RodinScreen screen) {
+  void _openNestedDetail(MalachiteScreen screen) {
     if (screen.isRoot || _screen.isRoot) {
       _openDetail(screen);
       return;
     }
 
-    final RodinScreen parent = _screen;
+    final MalachiteScreen parent = _screen;
 
     setState(() {
       _nestedDetailBackTarget = parent;
@@ -694,11 +696,11 @@ class _RodinShellState extends State<RodinShell>
       navigator.pop();
       return;
     }
-    if (RodinNestedBackController.handleBack()) {
+    if (MalachiteNestedBackController.handleBack()) {
       return;
     }
 
-    final RodinScreen? nestedTarget = _nestedDetailBackTarget;
+    final MalachiteScreen? nestedTarget = _nestedDetailBackTarget;
 
     if (nestedTarget != null && !_screen.isRoot) {
       setState(() {
@@ -711,13 +713,13 @@ class _RodinShellState extends State<RodinShell>
     }
 
     if (_screen.isRoot) {
-      if (_screen != RodinScreen.home) {
-        _selectRoot(RodinScreen.home);
+      if (_screen != MalachiteScreen.home) {
+        _selectRoot(MalachiteScreen.home);
       }
       return;
     }
 
-    final RodinScreen target = _detailBackTarget;
+    final MalachiteScreen target = _detailBackTarget;
 
     if (_rootController.hasClients) {
       _rootController.jumpToPage(_rootIndex(target));
@@ -734,40 +736,40 @@ class _RodinShellState extends State<RodinShell>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    RodinBackend.instance.setBackIntercept(false);
-    RodinBackend.instance.stopBackGesture();
+    MalachiteBackend.instance.setBackIntercept(false);
+    MalachiteBackend.instance.stopBackGesture();
     _nativeBackPoll?.cancel();
     _nativeBackPoll = null;
     _backSettle.dispose();
-    RodinBackMotion.progress.value = 0;
+    MalachiteBackMotion.progress.value = 0;
     _rootController.dispose();
     _appearance.dispose();
-    RodinInteractionSettings.revision.removeListener(
+    MalachiteInteractionSettings.revision.removeListener(
       _interactionRevisionListener,
     );
 
     super.dispose();
   }
 
-  Widget _rootPage(RodinScreen screen) {
+  Widget _rootPage(MalachiteScreen screen) {
     switch (screen) {
-      case RodinScreen.home:
+      case MalachiteScreen.home:
         return HomeScreen(
           onOpen: _openDetail,
-          onHubs: () => _selectRoot(RodinScreen.hubs),
-          onSupport: () => _selectRoot(RodinScreen.support),
+          onHubs: () => _selectRoot(MalachiteScreen.hubs),
+          onSupport: () => _selectRoot(MalachiteScreen.support),
         );
-      case RodinScreen.hubs:
+      case MalachiteScreen.hubs:
         return HubsScreen(onOpen: _openDetail);
-      case RodinScreen.support:
+      case MalachiteScreen.support:
         return const SupportScreen();
-      case RodinScreen.settings:
-        return ValueListenableBuilder<RodinAppearanceConfig>(
+      case MalachiteScreen.settings:
+        return ValueListenableBuilder<MalachiteAppearanceConfig>(
           valueListenable: _appearance,
           builder:
               (
                 BuildContext context,
-                RodinAppearanceConfig config,
+                MalachiteAppearanceConfig config,
                 Widget? child,
               ) {
                 return SettingsScreen(
@@ -796,14 +798,14 @@ class _RodinShellState extends State<RodinShell>
   // Appearance/telemetry still update through their inherited scopes/streams.
   late final List<Widget> _rootPages = _rootOrder
       .map(
-        (RodinScreen screen) => RepaintBoundary(
+        (MalachiteScreen screen) => RepaintBoundary(
           child: Stack(
             fit: StackFit.expand,
             children: <Widget>[
-              ValueListenableBuilder<RodinAppearanceConfig>(
+              ValueListenableBuilder<MalachiteAppearanceConfig>(
                 valueListenable: _appearance,
                 builder: (_, config, _) =>
-                    _RodinBackgroundLayer(config: config),
+                    _MalachiteBackgroundLayer(config: config),
               ),
               _rootPage(screen),
             ],
@@ -813,10 +815,10 @@ class _RodinShellState extends State<RodinShell>
       .toList(growable: false);
 
   Widget _rootPager() {
-    return RodinRootPager(
+    return MalachiteRootPager(
       key: _rootPagerKey,
       controller: _rootController,
-      physics: const PageScrollPhysics(parent: RodinScrollPhysics()),
+      physics: const PageScrollPhysics(parent: MalachiteScrollPhysics()),
       swipeEnabled: !_rootSwipeLocked,
       onDragStart: _interruptRootTap,
       onPageChanged: _onRootPageChanged,
@@ -824,40 +826,40 @@ class _RodinShellState extends State<RodinShell>
     );
   }
 
-  Widget _detailBody(RodinScreen screen) {
+  Widget _detailBody(MalachiteScreen screen) {
     switch (screen) {
-      case RodinScreen.charging:
+      case MalachiteScreen.charging:
         return ChargingScreen(
           onBack: _back,
           focusRequest: _bypassFocusRevision,
         );
-      case RodinScreen.batteryHealth:
+      case MalachiteScreen.batteryHealth:
         return BatteryHealthScreen(onBack: _back);
-      case RodinScreen.touchBoost:
+      case MalachiteScreen.touchBoost:
         return TouchBoostScreen(onBack: _back);
-      case RodinScreen.displayStudio:
+      case MalachiteScreen.displayStudio:
         return DisplayStudioScreen(onBack: _back);
-      case RodinScreen.cpuControl:
+      case MalachiteScreen.cpuControl:
         return CpuControlScreen(onBack: _back);
-      case RodinScreen.advancedConfiguration:
+      case MalachiteScreen.advancedConfiguration:
         return AdvancedConfigurationScreen(onBack: _back);
-      case RodinScreen.resolution:
+      case MalachiteScreen.resolution:
         return ResolutionScreen(onBack: _back);
-      case RodinScreen.diagnostics:
+      case MalachiteScreen.diagnostics:
         return DiagnosticsScreen(onBack: _back);
-      case RodinScreen.zramSwap:
+      case MalachiteScreen.zramSwap:
         return ZramSwapScreen(onBack: _back);
-      case RodinScreen.maliGpu:
+      case MalachiteScreen.maliGpu:
         return MaliGpuScreen(onBack: _back);
-      case RodinScreen.systemColors:
+      case MalachiteScreen.systemColors:
         return SystemColorsScreen(onBack: _back);
-      case RodinScreen.perAppControls:
+      case MalachiteScreen.perAppControls:
         return PerAppControlsScreen(onBack: _back);
-      case RodinScreen.subsystemClocks:
+      case MalachiteScreen.subsystemClocks:
         return SubsystemClocksScreen(onBack: _back);
-      case RodinScreen.gameMonitor:
+      case MalachiteScreen.gameMonitor:
         return GameMonitorScreen(onBack: _back);
-      case RodinScreen.audioHub:
+      case MalachiteScreen.audioHub:
         return AudioHubScreen(onBack: _back);
       default:
         return _rootPager();
@@ -866,20 +868,20 @@ class _RodinShellState extends State<RodinShell>
 
   @override
   Widget build(BuildContext context) {
-    final RodinScreen current = _screen;
-    final RodinScreen navRoot = _visualRoot();
+    final MalachiteScreen current = _screen;
+    final MalachiteScreen navRoot = _visualRoot();
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return ValueListenableBuilder<RodinAppearanceConfig>(
+    return ValueListenableBuilder<MalachiteAppearanceConfig>(
       valueListenable: _appearance,
       builder:
-          (BuildContext context, RodinAppearanceConfig config, Widget? child) {
-            return RodinAppearanceScope(
+          (BuildContext context, MalachiteAppearanceConfig config, Widget? child) {
+            return MalachiteAppearanceScope(
               config: config,
               child: PopScope(
-                canPop: current == RodinScreen.home,
+                canPop: current == MalachiteScreen.home,
                 onPopInvokedWithResult: (bool didPop, Object? result) {
-                  if (!didPop && current != RodinScreen.home) {
+                  if (!didPop && current != MalachiteScreen.home) {
                     _back();
                   }
                 },
@@ -889,7 +891,7 @@ class _RodinShellState extends State<RodinShell>
                   body: Stack(
                     fit: StackFit.expand,
                     children: <Widget>[
-                      _RodinBackgroundLayer(config: config),
+                      _MalachiteBackgroundLayer(config: config),
                       SafeArea(
                         bottom: false,
                         child: Stack(
@@ -905,13 +907,13 @@ class _RodinShellState extends State<RodinShell>
                             AnimatedSwitcher(
                               duration: MediaQuery.disableAnimationsOf(context)
                                   ? Duration.zero
-                                  : RodinInteractionSettings.motionDuration(
+                                  : MalachiteInteractionSettings.motionDuration(
                                       320,
                                     ),
                               reverseDuration:
                                   MediaQuery.disableAnimationsOf(context)
                                   ? Duration.zero
-                                  : RodinInteractionSettings.motionDuration(
+                                  : MalachiteInteractionSettings.motionDuration(
                                       220,
                                     ),
                               switchInCurve: Curves.linear,
@@ -924,14 +926,14 @@ class _RodinShellState extends State<RodinShell>
                                         )) {
                                       return child;
                                     }
-                                    return RodinDetailTransition(
+                                    return MalachiteDetailTransition(
                                       animation: animation,
                                       previewThrough: true,
                                       forward: !current.isRoot,
                                       active:
                                           child.key ==
-                                          ValueKey<RodinScreen>(current),
-                                      child: RodinPredictivePlane(child: child),
+                                          ValueKey<MalachiteScreen>(current),
+                                      child: MalachitePredictivePlane(child: child),
                                     );
                                   },
                               child: current.isRoot
@@ -941,7 +943,7 @@ class _RodinShellState extends State<RodinShell>
                                       ),
                                     )
                                   : Container(
-                                      key: ValueKey<RodinScreen>(current),
+                                      key: ValueKey<MalachiteScreen>(current),
                                       decoration: BoxDecoration(
                                         color: isDark
                                             ? const Color(0xFF090C11)
@@ -959,7 +961,7 @@ class _RodinShellState extends State<RodinShell>
                                       child: Stack(
                                         fit: StackFit.expand,
                                         children: <Widget>[
-                                          _RodinBackgroundLayer(config: config),
+                                          _MalachiteBackgroundLayer(config: config),
                                           _detailBody(current),
                                         ],
                                       ),
@@ -995,9 +997,9 @@ class _RodinShellState extends State<RodinShell>
                       ),
                       Padding(
                         padding: const EdgeInsets.only(
-                          top: RodinBottomLayout.dockFade,
+                          top: MalachiteBottomLayout.dockFade,
                         ),
-                        child: RodinBottomBar(
+                        child: MalachiteBottomBar(
                           controller: _rootController,
                           currentRoot: navRoot,
                           onSelect: _selectRoot,
@@ -1014,10 +1016,10 @@ class _RodinShellState extends State<RodinShell>
   }
 }
 
-enum RodinBackgroundStyle { system, midnight, aurora, custom }
+enum MalachiteBackgroundStyle { system, midnight, aurora, custom }
 
-class RodinAppearanceConfig {
-  const RodinAppearanceConfig({
+class MalachiteAppearanceConfig {
+  const MalachiteAppearanceConfig({
     required this.themePreference,
     required this.backgroundStyle,
     required this.backgroundBlur,
@@ -1029,9 +1031,9 @@ class RodinAppearanceConfig {
     this.coreVisualizerStyle = 0,
   });
 
-  const RodinAppearanceConfig.defaults()
-    : themePreference = RodinThemePreference.system,
-      backgroundStyle = RodinBackgroundStyle.system,
+  const MalachiteAppearanceConfig.defaults()
+    : themePreference = MalachiteThemePreference.system,
+      backgroundStyle = MalachiteBackgroundStyle.system,
       backgroundBlur = 0,
       customPath = '',
       accentIndex = 0,
@@ -1040,8 +1042,8 @@ class RodinAppearanceConfig {
       heroGlow = true,
       coreVisualizerStyle = 0;
 
-  final RodinThemePreference themePreference;
-  final RodinBackgroundStyle backgroundStyle;
+  final MalachiteThemePreference themePreference;
+  final MalachiteBackgroundStyle backgroundStyle;
   final double backgroundBlur;
   final String customPath;
   final int accentIndex;
@@ -1072,9 +1074,9 @@ class RodinAppearanceConfig {
 
   Color get activeAccent => accents[accentIndex.clamp(0, accents.length - 1)];
 
-  RodinAppearanceConfig copyWith({
-    RodinThemePreference? themePreference,
-    RodinBackgroundStyle? backgroundStyle,
+  MalachiteAppearanceConfig copyWith({
+    MalachiteThemePreference? themePreference,
+    MalachiteBackgroundStyle? backgroundStyle,
     double? backgroundBlur,
     String? customPath,
     int? accentIndex,
@@ -1083,7 +1085,7 @@ class RodinAppearanceConfig {
     bool? heroGlow,
     int? coreVisualizerStyle,
   }) {
-    return RodinAppearanceConfig(
+    return MalachiteAppearanceConfig(
       themePreference: themePreference ?? this.themePreference,
       backgroundStyle: backgroundStyle ?? this.backgroundStyle,
       backgroundBlur: backgroundBlur ?? this.backgroundBlur,
@@ -1110,19 +1112,19 @@ class RodinAppearanceConfig {
     };
   }
 
-  static RodinAppearanceConfig fromJson(Object? raw) {
+  static MalachiteAppearanceConfig fromJson(Object? raw) {
     if (raw is! Map<String, dynamic>) {
-      return const RodinAppearanceConfig.defaults();
+      return const MalachiteAppearanceConfig.defaults();
     }
 
-    final RodinThemePreference themePreference =
-        RodinThemeController.preferenceFromName(raw['themeMode']?.toString());
+    final MalachiteThemePreference themePreference =
+        MalachiteThemeController.preferenceFromName(raw['themeMode']?.toString());
 
     final String styleName = raw['backgroundStyle']?.toString() ?? 'system';
 
-    final RodinBackgroundStyle style = RodinBackgroundStyle.values.firstWhere(
-      (RodinBackgroundStyle value) => value.name == styleName,
-      orElse: () => RodinBackgroundStyle.system,
+    final MalachiteBackgroundStyle style = MalachiteBackgroundStyle.values.firstWhere(
+      (MalachiteBackgroundStyle value) => value.name == styleName,
+      orElse: () => MalachiteBackgroundStyle.system,
     );
 
     final num? blurRaw = raw['backgroundBlur'] as num?;
@@ -1135,7 +1137,7 @@ class RodinAppearanceConfig {
     final int coreVisualizerStyle =
         (raw['coreVisualizerStyle'] as num?)?.toInt() ?? 0;
 
-    return RodinAppearanceConfig(
+    return MalachiteAppearanceConfig(
       themePreference: themePreference,
       backgroundStyle: style,
       backgroundBlur: blur,
@@ -1149,31 +1151,31 @@ class RodinAppearanceConfig {
   }
 }
 
-class RodinAppearanceScope extends InheritedWidget {
-  const RodinAppearanceScope({
+class MalachiteAppearanceScope extends InheritedWidget {
+  const MalachiteAppearanceScope({
     required this.config,
     required super.child,
     super.key,
   });
 
-  final RodinAppearanceConfig config;
+  final MalachiteAppearanceConfig config;
 
-  static RodinAppearanceConfig of(BuildContext context) {
-    final RodinAppearanceScope? scope = context
-        .dependOnInheritedWidgetOfExactType<RodinAppearanceScope>();
-    return scope?.config ?? const RodinAppearanceConfig.defaults();
+  static MalachiteAppearanceConfig of(BuildContext context) {
+    final MalachiteAppearanceScope? scope = context
+        .dependOnInheritedWidgetOfExactType<MalachiteAppearanceScope>();
+    return scope?.config ?? const MalachiteAppearanceConfig.defaults();
   }
 
   @override
-  bool updateShouldNotify(RodinAppearanceScope oldWidget) {
+  bool updateShouldNotify(MalachiteAppearanceScope oldWidget) {
     return config != oldWidget.config;
   }
 }
 
-class _RodinBackgroundLayer extends StatelessWidget {
-  const _RodinBackgroundLayer({required this.config});
+class _MalachiteBackgroundLayer extends StatelessWidget {
+  const _MalachiteBackgroundLayer({required this.config});
 
-  final RodinAppearanceConfig config;
+  final MalachiteAppearanceConfig config;
 
   Widget _midnight(BuildContext context) {
     final bool dark = Theme.of(context).brightness == Brightness.dark;
@@ -1350,7 +1352,7 @@ class _RodinBackgroundLayer extends StatelessWidget {
     }
 
     return Image.file(
-      key: ValueKey<String>('rodin-custom-${config.customPath}'),
+      key: ValueKey<String>('malachite-custom-${config.customPath}'),
       File(config.customPath),
       fit: BoxFit.cover,
       filterQuality: FilterQuality.medium,
@@ -1371,12 +1373,12 @@ class _RodinBackgroundLayer extends StatelessWidget {
     Widget visual = dark
         ? const ColoredBox(color: Color(0xFF000000))
         : switch (config.backgroundStyle) {
-            RodinBackgroundStyle.system => ColoredBox(
+            MalachiteBackgroundStyle.system => ColoredBox(
               color: theme.scaffoldBackgroundColor,
             ),
-            RodinBackgroundStyle.midnight => _midnight(context),
-            RodinBackgroundStyle.aurora => _aurora(context),
-            RodinBackgroundStyle.custom => _custom(context),
+            MalachiteBackgroundStyle.midnight => _midnight(context),
+            MalachiteBackgroundStyle.aurora => _aurora(context),
+            MalachiteBackgroundStyle.custom => _custom(context),
           };
 
     if (!dark && config.backgroundBlur > 0.05) {
@@ -1393,7 +1395,7 @@ class _RodinBackgroundLayer extends StatelessWidget {
     }
 
     final bool decorated =
-        !dark && config.backgroundStyle != RodinBackgroundStyle.system;
+        !dark && config.backgroundStyle != MalachiteBackgroundStyle.system;
 
     return Stack(
       fit: StackFit.expand,
@@ -1439,26 +1441,26 @@ class _ServiceSettingsCardState extends State<_ServiceSettingsCard> {
   bool _pending = false;
   bool _reset = false;
   String? _message;
-  StreamSubscription<RodinBackendSnapshot>? _subscription;
+  StreamSubscription<MalachiteBackendSnapshot>? _subscription;
 
   @override
   void initState() {
     super.initState();
-    _subscription = RodinBackend.instance.snapshots.listen((_) {
+    _subscription = MalachiteBackend.instance.snapshots.listen((_) {
       if (!mounted) return;
-      final int state = RodinBackend.instance.serviceActionState;
+      final int state = MalachiteBackend.instance.serviceActionState;
       if (_pending && state != 1 && state != 0) {
         if (state == 2 && _reset) {
           widget.onResetAppearance();
-          RodinInteractionSettings.resetMotion();
-          RodinInteractionSettings.setHaptics(true);
+          MalachiteInteractionSettings.resetMotion();
+          MalachiteInteractionSettings.setHaptics(true);
         }
         setState(() {
           _pending = false;
           _message = state == 2
               ? (_reset
                     ? 'All device controls reset.'
-                    : RodinBackend.instance.serviceEnabled
+                    : MalachiteBackend.instance.serviceEnabled
                     ? 'Malachite Essential enabled.'
                     : 'Malachite Essential disabled. Your preferences are saved.')
               : 'Some settings could not be restored. Malachite Essential control remains paused. Retry or check backend diagnostics.';
@@ -1469,20 +1471,20 @@ class _ServiceSettingsCardState extends State<_ServiceSettingsCard> {
 
   Future<void> _change({required bool reset, bool enable = false}) async {
     if (_pending) return;
-    RodinHaptics.tap();
+    MalachiteHaptics.tap();
     if (reset || !enable) {
-      final RodinAppearanceConfig appearance = RodinAppearanceScope.of(context);
+      final MalachiteAppearanceConfig appearance = MalachiteAppearanceScope.of(context);
       final bool confirmed =
-          await showRodinDialog<bool>(
+          await showMalachiteDialog<bool>(
             context: context,
-            builder: (BuildContext context) => RodinAppearanceScope(
+            builder: (BuildContext context) => MalachiteAppearanceScope(
               config: appearance,
-              child: RodinServiceConfirmation(
+              child: MalachiteServiceConfirmation(
                 reset: reset,
                 cornerRadius: appearance.cardRadius,
                 accent: appearance.activeAccent,
-                onConfirmHaptic: RodinHaptics.confirm,
-                onCancelHaptic: RodinHaptics.back,
+                onConfirmHaptic: MalachiteHaptics.confirm,
+                onCancelHaptic: MalachiteHaptics.back,
                 surfaceBuilder: (Widget child) => SurfaceCard(
                   padding: const EdgeInsets.all(22),
                   accent: appearance.activeAccent,
@@ -1494,7 +1496,7 @@ class _ServiceSettingsCardState extends State<_ServiceSettingsCard> {
           false;
       if (!confirmed || !mounted) return;
     }
-    final RodinBackend backend = RodinBackend.instance;
+    final MalachiteBackend backend = MalachiteBackend.instance;
     final bool accepted = reset
         ? backend.resetAllSettings()
         : backend.setServiceEnabled(enable);
@@ -1516,12 +1518,12 @@ class _ServiceSettingsCardState extends State<_ServiceSettingsCard> {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colors = Theme.of(context).colorScheme;
-    final RodinBackend backend = RodinBackend.instance;
-    return StreamBuilder<RodinBackendSnapshot>(
+    final MalachiteBackend backend = MalachiteBackend.instance;
+    return StreamBuilder<MalachiteBackendSnapshot>(
       stream: backend.snapshots,
       initialData: backend.latest,
-      builder: (BuildContext context, AsyncSnapshot<RodinBackendSnapshot> snapshot) {
-        final Color accent = RodinAppearanceScope.of(context).activeAccent;
+      builder: (BuildContext context, AsyncSnapshot<MalachiteBackendSnapshot> snapshot) {
+        final Color accent = MalachiteAppearanceScope.of(context).activeAccent;
         final bool connected = snapshot.data?.ready ?? false;
         final bool known = backend.extendedValue(116) >= 0;
         final bool enabled = backend.serviceEnabled;
@@ -1670,9 +1672,9 @@ class SettingsScreen extends StatefulWidget {
     super.key,
   });
 
-  final RodinAppearanceConfig config;
-  final ValueChanged<RodinThemePreference> onThemePreferenceChanged;
-  final ValueChanged<RodinBackgroundStyle> onBackgroundStyleChanged;
+  final MalachiteAppearanceConfig config;
+  final ValueChanged<MalachiteThemePreference> onThemePreferenceChanged;
+  final ValueChanged<MalachiteBackgroundStyle> onBackgroundStyleChanged;
   final ValueChanged<String> onCustomBackgroundSelected;
   final ValueChanged<double> onBlurChanged;
   final ValueChanged<double> onBlurChangeEnd;
@@ -1696,11 +1698,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
-    _showStatusBar = RodinBackend.instance.getShowStatusBar();
+    _showStatusBar = MalachiteBackend.instance.getShowStatusBar();
   }
 
   Future<int> _ensurePhotoPermission() async {
-    final RodinBackend backend = RodinBackend.instance;
+    final MalachiteBackend backend = MalachiteBackend.instance;
 
     int state = backend.photoPermissionState();
 
@@ -1743,7 +1745,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final int nonce = DateTime.now().microsecondsSinceEpoch;
 
     return '${Directory.systemTemp.parent.path}'
-        '/files/rodin-custom-background-'
+        '/files/malachite-custom-background-'
         '$nonce$extension';
   }
 
@@ -1784,7 +1786,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (BuildContext context) {
         return FractionallySizedBox(
           heightFactor: 0.91,
-          child: _RodinGalleryBrowser(permissionState: permissionState),
+          child: _MalachiteGalleryBrowser(permissionState: permissionState),
         );
       },
     );
@@ -1841,11 +1843,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colors = Theme.of(context).colorScheme;
-    final RodinAppearanceConfig config = widget.config;
+    final MalachiteAppearanceConfig config = widget.config;
 
-    return RodinScrollPage(
+    return MalachiteScrollPage(
       children: <Widget>[
-        const RodinHeader(
+        const MalachiteHeader(
           title: 'Settings',
           subtitle: 'Service controls, theme, and customization',
           large: false,
@@ -1934,7 +1936,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${RodinAppearanceConfig.accentNames[config.accentIndex]} accent · ${switch (config.cardStyle) {
+                          '${MalachiteAppearanceConfig.accentNames[config.accentIndex]} accent · ${switch (config.cardStyle) {
                             1 => 'Frosted Glass',
                             2 => 'Neon Ambient Edge',
                             3 => 'Minimal Slate',
@@ -1981,13 +1983,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: <Widget>[
                   for (
                     int i = 0;
-                    i < RodinAppearanceConfig.accents.length;
+                    i < MalachiteAppearanceConfig.accents.length;
                     i++
                   ) ...<Widget>[
                     PressScale(
                       onTap: () {
                         widget.onAccentChanged(i);
-                        RodinHaptics.tap();
+                        MalachiteHaptics.tap();
                       },
                       child: Container(
                         padding: const EdgeInsets.symmetric(
@@ -1996,14 +1998,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: config.accentIndex == i
-                              ? RodinAppearanceConfig.accents[i].withValues(
+                              ? MalachiteAppearanceConfig.accents[i].withValues(
                                   alpha: 0.16,
                                 )
                               : colors.surfaceContainer.withValues(alpha: 0.8),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: config.accentIndex == i
-                                ? RodinAppearanceConfig.accents[i]
+                                ? MalachiteAppearanceConfig.accents[i]
                                 : colors.outline.withValues(alpha: 0.22),
                             width: config.accentIndex == i ? 1.5 : 1.0,
                           ),
@@ -2015,12 +2017,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               width: 12,
                               height: 12,
                               decoration: BoxDecoration(
-                                color: RodinAppearanceConfig.accents[i],
+                                color: MalachiteAppearanceConfig.accents[i],
                                 shape: BoxShape.circle,
                                 boxShadow: config.accentIndex == i
                                     ? <BoxShadow>[
                                         BoxShadow(
-                                          color: RodinAppearanceConfig
+                                          color: MalachiteAppearanceConfig
                                               .accents[i]
                                               .withValues(alpha: 0.6),
                                           blurRadius: 6,
@@ -2031,7 +2033,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              RodinAppearanceConfig.accentNames[i],
+                              MalachiteAppearanceConfig.accentNames[i],
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: config.accentIndex == i
@@ -2078,40 +2080,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 spacing: 7,
                 runSpacing: 7,
                 children: <Widget>[
-                  _RodinAppearanceChoice(
+                  _MalachiteAppearanceChoice(
                     label: 'Sharp (10px)',
                     icon: Icons.square_outlined,
                     selected: (config.cardRadius - 10.0).abs() < 1.0,
                     onTap: () {
                       widget.onCardRadiusChanged(10.0);
-                      RodinHaptics.tap();
+                      MalachiteHaptics.tap();
                     },
                   ),
-                  _RodinAppearanceChoice(
+                  _MalachiteAppearanceChoice(
                     label: 'Classic (16px)',
                     icon: Icons.rounded_corner_rounded,
                     selected: (config.cardRadius - 16.0).abs() < 1.0,
                     onTap: () {
                       widget.onCardRadiusChanged(16.0);
-                      RodinHaptics.tap();
+                      MalachiteHaptics.tap();
                     },
                   ),
-                  _RodinAppearanceChoice(
+                  _MalachiteAppearanceChoice(
                     label: 'Squircle (22px)',
                     icon: Icons.crop_square_rounded,
                     selected: (config.cardRadius - 22.0).abs() < 1.0,
                     onTap: () {
                       widget.onCardRadiusChanged(22.0);
-                      RodinHaptics.tap();
+                      MalachiteHaptics.tap();
                     },
                   ),
-                  _RodinAppearanceChoice(
+                  _MalachiteAppearanceChoice(
                     label: 'Pill (28px)',
                     icon: Icons.circle_outlined,
                     selected: (config.cardRadius - 28.0).abs() < 1.0,
                     onTap: () {
                       widget.onCardRadiusChanged(28.0);
-                      RodinHaptics.tap();
+                      MalachiteHaptics.tap();
                     },
                   ),
                 ],
@@ -2134,40 +2136,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 spacing: 7,
                 runSpacing: 7,
                 children: <Widget>[
-                  _RodinAppearanceChoice(
+                  _MalachiteAppearanceChoice(
                     label: 'AMOLED Deep',
                     icon: Icons.dark_mode_outlined,
                     selected: config.cardStyle == 0,
                     onTap: () {
                       widget.onCardStyleChanged(0);
-                      RodinHaptics.tap();
+                      MalachiteHaptics.tap();
                     },
                   ),
-                  _RodinAppearanceChoice(
+                  _MalachiteAppearanceChoice(
                     label: 'Frosted Glass',
                     icon: Icons.blur_on_rounded,
                     selected: config.cardStyle == 1,
                     onTap: () {
                       widget.onCardStyleChanged(1);
-                      RodinHaptics.tap();
+                      MalachiteHaptics.tap();
                     },
                   ),
-                  _RodinAppearanceChoice(
+                  _MalachiteAppearanceChoice(
                     label: 'Neon Edge',
                     icon: Icons.auto_awesome_outlined,
                     selected: config.cardStyle == 2,
                     onTap: () {
                       widget.onCardStyleChanged(2);
-                      RodinHaptics.tap();
+                      MalachiteHaptics.tap();
                     },
                   ),
-                  _RodinAppearanceChoice(
+                  _MalachiteAppearanceChoice(
                     label: 'Minimal Slate',
                     icon: Icons.layers_outlined,
                     selected: config.cardStyle == 3,
                     onTap: () {
                       widget.onCardStyleChanged(3);
-                      RodinHaptics.tap();
+                      MalachiteHaptics.tap();
                     },
                   ),
                 ],
@@ -2212,7 +2214,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     value: config.heroGlow,
                     onChanged: (bool enabled) {
                       widget.onHeroGlowChanged(enabled);
-                      RodinHaptics.tap();
+                      MalachiteHaptics.tap();
                     },
                   ),
                 ],
@@ -2235,31 +2237,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 spacing: 7,
                 runSpacing: 7,
                 children: <Widget>[
-                  _RodinAppearanceChoice(
+                  _MalachiteAppearanceChoice(
                     label: 'Capsules',
                     icon: Icons.view_column_rounded,
                     selected: config.coreVisualizerStyle == 0,
                     onTap: () {
                       widget.onCoreVisualizerStyleChanged(0);
-                      RodinHaptics.tap();
+                      MalachiteHaptics.tap();
                     },
                   ),
-                  _RodinAppearanceChoice(
+                  _MalachiteAppearanceChoice(
                     label: 'Neon Dots',
                     icon: Icons.radio_button_checked_rounded,
                     selected: config.coreVisualizerStyle == 1,
                     onTap: () {
                       widget.onCoreVisualizerStyleChanged(1);
-                      RodinHaptics.tap();
+                      MalachiteHaptics.tap();
                     },
                   ),
-                  _RodinAppearanceChoice(
+                  _MalachiteAppearanceChoice(
                     label: 'Energy Bar',
                     icon: Icons.horizontal_distribute_rounded,
                     selected: config.coreVisualizerStyle == 2,
                     onTap: () {
                       widget.onCoreVisualizerStyleChanged(2);
-                      RodinHaptics.tap();
+                      MalachiteHaptics.tap();
                     },
                   ),
                 ],
@@ -2293,31 +2295,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 spacing: 7,
                 runSpacing: 7,
                 children: <Widget>[
-                  _RodinAppearanceChoice(
+                  _MalachiteAppearanceChoice(
                     label: 'System',
                     icon: Icons.brightness_auto_rounded,
                     selected:
-                        config.themePreference == RodinThemePreference.system,
+                        config.themePreference == MalachiteThemePreference.system,
                     onTap: () => widget.onThemePreferenceChanged(
-                      RodinThemePreference.system,
+                      MalachiteThemePreference.system,
                     ),
                   ),
-                  _RodinAppearanceChoice(
+                  _MalachiteAppearanceChoice(
                     label: 'Light',
                     icon: Icons.light_mode_rounded,
                     selected:
-                        config.themePreference == RodinThemePreference.light,
+                        config.themePreference == MalachiteThemePreference.light,
                     onTap: () => widget.onThemePreferenceChanged(
-                      RodinThemePreference.light,
+                      MalachiteThemePreference.light,
                     ),
                   ),
-                  _RodinAppearanceChoice(
+                  _MalachiteAppearanceChoice(
                     label: 'AMOLED',
                     icon: Icons.dark_mode_rounded,
                     selected:
-                        config.themePreference == RodinThemePreference.dark,
+                        config.themePreference == MalachiteThemePreference.dark,
                     onTap: () => widget.onThemePreferenceChanged(
-                      RodinThemePreference.dark,
+                      MalachiteThemePreference.dark,
                     ),
                   ),
                 ],
@@ -2331,7 +2333,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SectionLabel('Interaction'),
         const SizedBox(height: 9),
         ValueListenableBuilder<int>(
-          valueListenable: RodinInteractionSettings.revision,
+          valueListenable: MalachiteInteractionSettings.revision,
           builder: (BuildContext context, int revision, Widget? child) {
             final ColorScheme colors = Theme.of(context).colorScheme;
 
@@ -2368,7 +2370,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              RodinInteractionSettings.motionLabel,
+                              MalachiteInteractionSettings.motionLabel,
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
@@ -2388,7 +2390,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
-                          '${RodinInteractionSettings.motionSpeed.toStringAsFixed(2)}×',
+                          '${MalachiteInteractionSettings.motionSpeed.toStringAsFixed(2)}×',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
@@ -2421,10 +2423,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                     child: AnimatedAlign(
-                      duration: RodinInteractionSettings.motionDuration(300),
-                      curve: RodinInteractionSettings.transitionCurve,
+                      duration: MalachiteInteractionSettings.motionDuration(300),
+                      curve: MalachiteInteractionSettings.transitionCurve,
                       alignment: Alignment(
-                        -1.0 + RodinInteractionSettings.motionProgress * 2.0,
+                        -1.0 + MalachiteInteractionSettings.motionProgress * 2.0,
                         0,
                       ),
                       child: Container(
@@ -2453,21 +2455,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     min: 0.75,
                     max: 1.35,
                     divisions: 24,
-                    value: RodinInteractionSettings.motionSpeed,
+                    value: MalachiteInteractionSettings.motionSpeed,
                     onChangeStart: (_) {
                       widget.onHorizontalControlActive(true);
-                      RodinHaptics.segment();
+                      MalachiteHaptics.segment();
                     },
                     onChanged: (double value) {
                       setState(() {
-                        RodinInteractionSettings.previewMotionSpeed(value);
+                        MalachiteInteractionSettings.previewMotionSpeed(value);
                       });
-                      RodinHaptics.frequentSegment();
+                      MalachiteHaptics.frequentSegment();
                     },
                     onChangeEnd: (double value) {
-                      RodinInteractionSettings.commitMotionSpeed(value);
+                      MalachiteInteractionSettings.commitMotionSpeed(value);
                       widget.onHorizontalControlActive(false);
-                      RodinHaptics.confirm();
+                      MalachiteHaptics.confirm();
                     },
                   ),
                   Padding(
@@ -2504,9 +2506,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     child: TextButton.icon(
                       onPressed: () {
                         setState(() {
-                          RodinInteractionSettings.resetMotion();
+                          MalachiteInteractionSettings.resetMotion();
                         });
-                        RodinHaptics.confirm();
+                        MalachiteHaptics.confirm();
                       },
                       icon: const Icon(Icons.restart_alt_rounded, size: 17),
                       label: const Text('Reset to balanced'),
@@ -2539,16 +2541,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                       Switch.adaptive(
-                        value: RodinInteractionSettings.hapticsEnabled,
+                        value: MalachiteInteractionSettings.hapticsEnabled,
                         onChanged: (bool enabled) {
                           if (!enabled) {
-                            RodinHaptics.toggle(false);
+                            MalachiteHaptics.toggle(false);
                           }
 
-                          RodinInteractionSettings.setHaptics(enabled);
+                          MalachiteInteractionSettings.setHaptics(enabled);
 
                           if (enabled) {
-                            RodinHaptics.confirm();
+                            MalachiteHaptics.confirm();
                           }
                         },
                       ),
@@ -2585,11 +2587,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           setState(() {
                             _showStatusBar = show;
                           });
-                          RodinBackend.instance.setShowStatusBar(show);
+                          MalachiteBackend.instance.setShowStatusBar(show);
                           if (show) {
-                            RodinHaptics.confirm();
+                            MalachiteHaptics.confirm();
                           } else {
-                            RodinHaptics.toggle(false);
+                            MalachiteHaptics.toggle(false);
                           }
                         },
                       ),
@@ -2626,38 +2628,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 spacing: 7,
                 runSpacing: 7,
                 children: <Widget>[
-                  _RodinAppearanceChoice(
+                  _MalachiteAppearanceChoice(
                     label: 'System',
                     icon: Icons.phone_android_rounded,
                     selected:
-                        config.backgroundStyle == RodinBackgroundStyle.system,
+                        config.backgroundStyle == MalachiteBackgroundStyle.system,
                     onTap: () => widget.onBackgroundStyleChanged(
-                      RodinBackgroundStyle.system,
+                      MalachiteBackgroundStyle.system,
                     ),
                   ),
-                  _RodinAppearanceChoice(
+                  _MalachiteAppearanceChoice(
                     label: 'Midnight',
                     icon: Icons.nights_stay_rounded,
                     selected:
-                        config.backgroundStyle == RodinBackgroundStyle.midnight,
+                        config.backgroundStyle == MalachiteBackgroundStyle.midnight,
                     onTap: () => widget.onBackgroundStyleChanged(
-                      RodinBackgroundStyle.midnight,
+                      MalachiteBackgroundStyle.midnight,
                     ),
                   ),
-                  _RodinAppearanceChoice(
+                  _MalachiteAppearanceChoice(
                     label: 'Aurora',
                     icon: Icons.auto_awesome_rounded,
                     selected:
-                        config.backgroundStyle == RodinBackgroundStyle.aurora,
+                        config.backgroundStyle == MalachiteBackgroundStyle.aurora,
                     onTap: () => widget.onBackgroundStyleChanged(
-                      RodinBackgroundStyle.aurora,
+                      MalachiteBackgroundStyle.aurora,
                     ),
                   ),
-                  _RodinAppearanceChoice(
+                  _MalachiteAppearanceChoice(
                     label: _choosingPhoto ? 'Opening…' : 'Gallery',
                     icon: Icons.photo_library_rounded,
                     selected:
-                        config.backgroundStyle == RodinBackgroundStyle.custom,
+                        config.backgroundStyle == MalachiteBackgroundStyle.custom,
                     onTap: _choosePhoto,
                   ),
                 ],
@@ -2718,16 +2720,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 value: config.backgroundBlur.clamp(0.0, 28.0).toDouble(),
                 onChangeStart: (_) {
                   widget.onHorizontalControlActive(true);
-                  RodinHaptics.segment();
+                  MalachiteHaptics.segment();
                 },
                 onChanged: (double value) {
                   widget.onBlurChanged(value);
-                  RodinHaptics.frequentSegment();
+                  MalachiteHaptics.frequentSegment();
                 },
                 onChangeEnd: (double value) {
                   widget.onBlurChangeEnd(value);
                   widget.onHorizontalControlActive(false);
-                  RodinHaptics.confirm();
+                  MalachiteHaptics.confirm();
                 },
               ),
             ],
@@ -2785,23 +2787,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 }
 
-class _RodinGalleryItem {
-  const _RodinGalleryItem({required this.path, required this.modified});
+class _MalachiteGalleryItem {
+  const _MalachiteGalleryItem({required this.path, required this.modified});
 
   final String path;
   final DateTime modified;
 }
 
-class _RodinGalleryBrowser extends StatefulWidget {
-  const _RodinGalleryBrowser({required this.permissionState});
+class _MalachiteGalleryBrowser extends StatefulWidget {
+  const _MalachiteGalleryBrowser({required this.permissionState});
 
   final int permissionState;
 
   @override
-  State<_RodinGalleryBrowser> createState() => _RodinGalleryBrowserState();
+  State<_MalachiteGalleryBrowser> createState() => _MalachiteGalleryBrowserState();
 }
 
-class _RodinGalleryBrowserState extends State<_RodinGalleryBrowser> {
+class _MalachiteGalleryBrowserState extends State<_MalachiteGalleryBrowser> {
   static const int _maxItems = 360;
 
   static const List<String> _roots = <String>[
@@ -2812,7 +2814,7 @@ class _RodinGalleryBrowserState extends State<_RodinGalleryBrowser> {
 
   bool _loading = true;
   String? _error;
-  List<_RodinGalleryItem> _items = const <_RodinGalleryItem>[];
+  List<_MalachiteGalleryItem> _items = const <_MalachiteGalleryItem>[];
 
   @override
   void initState() {
@@ -2840,7 +2842,7 @@ class _RodinGalleryBrowserState extends State<_RodinGalleryBrowser> {
   }
 
   Future<void> _load() async {
-    final List<_RodinGalleryItem> result = <_RodinGalleryItem>[];
+    final List<_MalachiteGalleryItem> result = <_MalachiteGalleryItem>[];
     final Set<String> seen = <String>{};
 
     try {
@@ -2886,13 +2888,13 @@ class _RodinGalleryBrowserState extends State<_RodinGalleryBrowser> {
               modified = DateTime.fromMillisecondsSinceEpoch(0);
             }
 
-            result.add(_RodinGalleryItem(path: path, modified: modified));
+            result.add(_MalachiteGalleryItem(path: path, modified: modified));
           }
         } catch (_) {}
       }
 
       result.sort(
-        (_RodinGalleryItem a, _RodinGalleryItem b) =>
+        (_MalachiteGalleryItem a, _MalachiteGalleryItem b) =>
             b.modified.compareTo(a.modified),
       );
 
@@ -2983,7 +2985,7 @@ class _RodinGalleryBrowserState extends State<_RodinGalleryBrowser> {
                 ],
               ),
             ),
-            Divider(height: 1, color: RodinSurfaceLines.divider(colors)),
+            Divider(height: 1, color: MalachiteSurfaceLines.divider(colors)),
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
@@ -3011,7 +3013,7 @@ class _RodinGalleryBrowserState extends State<_RodinGalleryBrowser> {
                           ),
                       itemCount: _items.length,
                       itemBuilder: (BuildContext context, int index) {
-                        final _RodinGalleryItem item = _items[index];
+                        final _MalachiteGalleryItem item = _items[index];
 
                         return GestureDetector(
                           behavior: HitTestBehavior.opaque,
@@ -3053,8 +3055,8 @@ class _RodinGalleryBrowserState extends State<_RodinGalleryBrowser> {
   }
 }
 
-class _RodinAppearanceChoice extends StatelessWidget {
-  const _RodinAppearanceChoice({
+class _MalachiteAppearanceChoice extends StatelessWidget {
+  const _MalachiteAppearanceChoice({
     required this.label,
     required this.icon,
     required this.selected,
@@ -3120,15 +3122,15 @@ class HomeScreen extends StatelessWidget {
     super.key,
   });
 
-  final ValueChanged<RodinScreen> onOpen;
+  final ValueChanged<MalachiteScreen> onOpen;
   final VoidCallback onHubs;
   final VoidCallback onSupport;
 
   @override
   Widget build(BuildContext context) {
-    return RodinScrollPage(
+    return MalachiteScrollPage(
       children: <Widget>[
-        const RodinHeader(
+        const MalachiteHeader(
           title: 'Malachite Essential',
           subtitle: 'Precision you can feel.',
           large: false,
@@ -3158,23 +3160,23 @@ class HomeScreen extends StatelessWidget {
 class _HomePulseHero extends StatelessWidget {
   const _HomePulseHero({required this.onOpen});
 
-  final ValueChanged<RodinScreen> onOpen;
+  final ValueChanged<MalachiteScreen> onOpen;
 
   @override
   Widget build(BuildContext context) {
     return _BackendSnapshotBuilder(
-      builder: (RodinBackendSnapshot snapshot) {
+      builder: (MalachiteBackendSnapshot snapshot) {
         final ThemeData theme = Theme.of(context);
         final ColorScheme colors = theme.colorScheme;
         final bool dark = theme.brightness == Brightness.dark;
-        final RodinBackend backend = RodinBackend.instance;
-        final RodinAppearanceConfig appearance = RodinAppearanceScope.of(
+        final MalachiteBackend backend = MalachiteBackend.instance;
+        final MalachiteAppearanceConfig appearance = MalachiteAppearanceScope.of(
           context,
         );
         final int activePerf = snapshot.performanceProfile >= 0
             ? snapshot.performanceProfile
             : 0;
-        final String profile = _rodinPerformanceLabel(activePerf);
+        final String profile = _malachitePerformanceLabel(activePerf);
         final Color profileAccent = switch (activePerf) {
           2 => const Color(0xFF35C997),
           1 => const Color(0xFFFFB84D),
@@ -3193,7 +3195,7 @@ class _HomePulseHero extends StatelessWidget {
           3 => 'GPU locked at the 1047 MHz hardware ceiling',
           _ => 'OEM-balanced performance and efficiency for everyday use',
         };
-        final int onlineCores = _rodinOnlineCoreCount(snapshot);
+        final int onlineCores = _malachiteOnlineCoreCount(snapshot);
         final String battery = snapshot.batteryCapacity >= 0
             ? '${snapshot.batteryCapacity}%'
             : '—';
@@ -3414,7 +3416,7 @@ class _HomePulseHero extends StatelessWidget {
                                   detail: temperature,
                                   icon: Icons.battery_5_bar_rounded,
                                   accent: const Color(0xFF41C98A),
-                                  onTap: () => onOpen(RodinScreen.charging),
+                                  onTap: () => onOpen(MalachiteScreen.charging),
                                 ),
                               ),
                               const SizedBox(width: 7),
@@ -3427,7 +3429,7 @@ class _HomePulseHero extends StatelessWidget {
                                       : 'Waiting for GPU',
                                   icon: Icons.sports_esports_rounded,
                                   accent: const Color(0xFFFF5252),
-                                  onTap: () => onOpen(RodinScreen.maliGpu),
+                                  onTap: () => onOpen(MalachiteScreen.maliGpu),
                                 ),
                               ),
                               const SizedBox(width: 7),
@@ -3438,7 +3440,7 @@ class _HomePulseHero extends StatelessWidget {
                                   detail: touchDetail,
                                   icon: Icons.touch_app_rounded,
                                   accent: const Color(0xFF41C98A),
-                                  onTap: () => onOpen(RodinScreen.touchBoost),
+                                  onTap: () => onOpen(MalachiteScreen.touchBoost),
                                 ),
                               ),
                             ],
@@ -3455,8 +3457,8 @@ class _HomePulseHero extends StatelessWidget {
 
         return TweenAnimationBuilder<double>(
           tween: Tween<double>(begin: 0, end: 1),
-          duration: RodinInteractionSettings.motionDuration(420),
-          curve: RodinInteractionSettings.transitionCurve,
+          duration: MalachiteInteractionSettings.motionDuration(420),
+          curve: MalachiteInteractionSettings.transitionCurve,
           child: hero,
           builder: (BuildContext context, double value, Widget? child) {
             return Opacity(
@@ -3503,7 +3505,7 @@ class _HomeHeroMetric extends StatelessWidget {
           color: colors.surface.withValues(alpha: 0.52),
           borderRadius: BorderRadius.circular(13),
           border: Border.all(
-            color: RodinSurfaceLines.inset(colors),
+            color: MalachiteSurfaceLines.inset(colors),
             width: 0.85,
           ),
         ),
@@ -3557,7 +3559,7 @@ class _HomeHeroMetric extends StatelessWidget {
 class _HomeLiveBadge extends StatelessWidget {
   const _HomeLiveBadge({required this.snapshot});
 
-  final RodinBackendSnapshot snapshot;
+  final MalachiteBackendSnapshot snapshot;
 
   @override
   Widget build(BuildContext context) {
@@ -3607,7 +3609,7 @@ class _HomeCoreVisualizer extends StatelessWidget {
     required this.style,
   });
 
-  final RodinBackendSnapshot snapshot;
+  final MalachiteBackendSnapshot snapshot;
   final int onlineCores;
   final int style;
 
@@ -3697,7 +3699,7 @@ class _HomeCoreVisualizer extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: RodinSurfaceLines.inset(colors), width: 0.85),
+        border: Border.all(color: MalachiteSurfaceLines.inset(colors), width: 0.85),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -3749,7 +3751,7 @@ class _HomeCoreVisualizer extends StatelessWidget {
 class _HomeQuickActions extends StatelessWidget {
   const _HomeQuickActions({required this.onOpen});
 
-  final ValueChanged<RodinScreen> onOpen;
+  final ValueChanged<MalachiteScreen> onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -3765,13 +3767,13 @@ class _HomeQuickActions extends StatelessWidget {
               subtitle: 'Profiles',
               icon: Icons.sports_esports_rounded,
               accent: const Color(0xFFFF5252),
-              onTap: () => onOpen(RodinScreen.maliGpu),
+              onTap: () => onOpen(MalachiteScreen.maliGpu),
             ),
           ),
           Container(
             width: 1,
             height: 42,
-            color: RodinSurfaceLines.divider(colors),
+            color: MalachiteSurfaceLines.divider(colors),
           ),
           Expanded(
             child: _HomeQuickAction(
@@ -3779,13 +3781,13 @@ class _HomeQuickActions extends StatelessWidget {
               subtitle: 'Response',
               icon: Icons.touch_app_rounded,
               accent: const Color(0xFF41C98A),
-              onTap: () => onOpen(RodinScreen.touchBoost),
+              onTap: () => onOpen(MalachiteScreen.touchBoost),
             ),
           ),
           Container(
             width: 1,
             height: 42,
-            color: RodinSurfaceLines.divider(colors),
+            color: MalachiteSurfaceLines.divider(colors),
           ),
           Expanded(
             child: _HomeQuickAction(
@@ -3793,7 +3795,7 @@ class _HomeQuickActions extends StatelessWidget {
               subtitle: 'Cores & MHz',
               icon: Icons.memory_rounded,
               accent: const Color(0xFF67C2FF),
-              onTap: () => onOpen(RodinScreen.cpuControl),
+              onTap: () => onOpen(MalachiteScreen.cpuControl),
             ),
           ),
         ],
@@ -3869,7 +3871,7 @@ class _HomeQuickAction extends StatelessWidget {
 class _HomeShortcutPanel extends StatelessWidget {
   const _HomeShortcutPanel({required this.onOpen, required this.onSupport});
 
-  final ValueChanged<RodinScreen> onOpen;
+  final ValueChanged<MalachiteScreen> onOpen;
   final VoidCallback onSupport;
 
   @override
@@ -3881,7 +3883,7 @@ class _HomeShortcutPanel extends StatelessWidget {
       child: Divider(
         height: 1,
         thickness: 0.8,
-        color: RodinSurfaceLines.divider(colors),
+        color: MalachiteSurfaceLines.divider(colors),
       ),
     );
 
@@ -3894,7 +3896,7 @@ class _HomeShortcutPanel extends StatelessWidget {
             subtitle: 'Live sensors and hardware health',
             icon: Icons.monitor_heart_rounded,
             accent: const Color(0xFF74E6C6),
-            onTap: () => onOpen(RodinScreen.diagnostics),
+            onTap: () => onOpen(MalachiteScreen.diagnostics),
           ),
           divider(),
           _HomeShortcutRow(
@@ -3902,7 +3904,7 @@ class _HomeShortcutPanel extends StatelessWidget {
             subtitle: 'Canvas size, density and refresh details',
             icon: Icons.aspect_ratio_rounded,
             accent: const Color(0xFFFFBE63),
-            onTap: () => onOpen(RodinScreen.resolution),
+            onTap: () => onOpen(MalachiteScreen.resolution),
           ),
           divider(),
           _HomeShortcutRow(
@@ -4081,14 +4083,14 @@ class _DisclaimerCard extends StatelessWidget {
 class _LiveOverviewGrid extends StatelessWidget {
   const _LiveOverviewGrid({required this.onOpen});
 
-  final ValueChanged<RodinScreen> onOpen;
+  final ValueChanged<MalachiteScreen> onOpen;
 
   @override
   Widget build(BuildContext context) {
     return _BackendSnapshotBuilder(
-      builder: (RodinBackendSnapshot snapshot) {
-        final RodinBackend backend = RodinBackend.instance;
-        final int onlineCores = _rodinOnlineCoreCount(snapshot);
+      builder: (MalachiteBackendSnapshot snapshot) {
+        final MalachiteBackend backend = MalachiteBackend.instance;
+        final int onlineCores = _malachiteOnlineCoreCount(snapshot);
 
         final gpuMhz = backend.extendedValue(46);
         final gpuValue = snapshot.ready && gpuMhz >= 265 ? '$gpuMhz MHz' : '—';
@@ -4108,7 +4110,7 @@ class _LiveOverviewGrid extends StatelessWidget {
           _ => 'OEM',
         };
 
-        final String touch = _rodinTouchLabel(snapshot.touchState);
+        final String touch = _malachiteTouchLabel(snapshot.touchState);
 
         final int zramDiskMb = backend.extendedValue(39) > 0
             ? backend.extendedValue(39)
@@ -4144,13 +4146,13 @@ class _LiveOverviewGrid extends StatelessWidget {
                       subtitle: gpuSubtitle,
                       icon: Icons.sports_esports_rounded,
                       accent: const Color(0xFFFF7279),
-                      onTap: () => onOpen(RodinScreen.maliGpu),
+                      onTap: () => onOpen(MalachiteScreen.maliGpu),
                     ),
                   ),
                   Container(
                     width: 1,
                     height: 54,
-                    color: RodinSurfaceLines.divider(colors),
+                    color: MalachiteSurfaceLines.divider(colors),
                   ),
                   Expanded(
                     child: _OverviewCard(
@@ -4159,7 +4161,7 @@ class _LiveOverviewGrid extends StatelessWidget {
                       subtitle: coreSubtitle,
                       icon: Icons.memory_rounded,
                       accent: const Color(0xFF67C2FF),
-                      onTap: () => onOpen(RodinScreen.cpuControl),
+                      onTap: () => onOpen(MalachiteScreen.cpuControl),
                     ),
                   ),
                 ],
@@ -4167,7 +4169,7 @@ class _LiveOverviewGrid extends StatelessWidget {
               Divider(
                 height: 1,
                 thickness: 0.8,
-                color: RodinSurfaceLines.divider(colors),
+                color: MalachiteSurfaceLines.divider(colors),
               ),
               Row(
                 children: <Widget>[
@@ -4181,13 +4183,13 @@ class _LiveOverviewGrid extends StatelessWidget {
                           : touch,
                       icon: Icons.display_settings_rounded,
                       accent: const Color(0xFFB087FF),
-                      onTap: () => onOpen(RodinScreen.displayStudio),
+                      onTap: () => onOpen(MalachiteScreen.displayStudio),
                     ),
                   ),
                   Container(
                     width: 1,
                     height: 54,
-                    color: RodinSurfaceLines.divider(colors),
+                    color: MalachiteSurfaceLines.divider(colors),
                   ),
                   Expanded(
                     child: _OverviewCard(
@@ -4196,7 +4198,7 @@ class _LiveOverviewGrid extends StatelessWidget {
                       subtitle: memorySub,
                       icon: Icons.layers_rounded,
                       accent: const Color(0xFFFFB84D),
-                      onTap: () => onOpen(RodinScreen.zramSwap),
+                      onTap: () => onOpen(MalachiteScreen.zramSwap),
                     ),
                   ),
                 ],
@@ -4402,7 +4404,7 @@ class _ControlCenterPortal extends StatelessWidget {
   }
 }
 
-int _rodinOnlineCoreCount(RodinBackendSnapshot snapshot) {
+int _malachiteOnlineCoreCount(MalachiteBackendSnapshot snapshot) {
   int count = 0;
 
   for (int cpu = 0; cpu < 8; cpu += 1) {
@@ -4414,7 +4416,7 @@ int _rodinOnlineCoreCount(RodinBackendSnapshot snapshot) {
   return count;
 }
 
-String _rodinPerformanceLabel(int profile) {
+String _malachitePerformanceLabel(int profile) {
   return switch (profile) {
     0 => 'Stock Balanced',
     1 => 'Gaming Dynamic',
@@ -4424,7 +4426,7 @@ String _rodinPerformanceLabel(int profile) {
   };
 }
 
-String _rodinTouchLabel(int profile) {
+String _malachiteTouchLabel(int profile) {
   return switch (profile) {
     1 => '240 Hz',
     2 => '480 Hz',
@@ -4436,17 +4438,17 @@ String _rodinTouchLabel(int profile) {
 class HubsScreen extends StatelessWidget {
   const HubsScreen({required this.onOpen, super.key});
 
-  final ValueChanged<RodinScreen> onOpen;
+  final ValueChanged<MalachiteScreen> onOpen;
 
   @override
   Widget build(BuildContext context) {
     return _BackendSnapshotBuilder(
-      builder: (RodinBackendSnapshot snapshot) {
-        final RodinBackend backend = RodinBackend.instance;
+      builder: (MalachiteBackendSnapshot snapshot) {
+        final MalachiteBackend backend = MalachiteBackend.instance;
         final String battery = snapshot.batteryCapacity >= 0
             ? '${snapshot.batteryCapacity}%'
             : '—';
-        final int onlineCores = _rodinOnlineCoreCount(snapshot);
+        final int onlineCores = _malachiteOnlineCoreCount(snapshot);
         final String cores = snapshot.ready ? '$onlineCores / 8' : '—';
         final int liveGpuFreq = backend.extendedValue(46) >= 0
             ? backend.extendedValue(46)
@@ -4473,7 +4475,7 @@ class HubsScreen extends StatelessWidget {
           2 => 'Saturated',
           _ => 'OEM Control',
         };
-        final String touchMode = _rodinTouchLabel(snapshot.touchState);
+        final String touchMode = _malachiteTouchLabel(snapshot.touchState);
         final int zramDiskMb = backend.extendedValue(39) > 0
             ? backend.extendedValue(39)
             : 8192;
@@ -4485,24 +4487,24 @@ class HubsScreen extends StatelessWidget {
             ? 'Charging and power stats'
             : '$battery · Charging and power stats';
 
-        return RodinScrollPage(
+        return MalachiteScrollPage(
           children: <Widget>[
-            const RodinHeader(
+            const MalachiteHeader(
               title: 'Control Hubs',
               subtitle: 'Performance, display and system controls',
             ),
             const SizedBox(height: 11),
             _HubReveal(
               child: _HubProfileHero(
-                profile: _rodinPerformanceLabel(activePerf),
+                profile: _malachitePerformanceLabel(activePerf),
                 snapshot: snapshot,
                 battery: battery,
                 cores: cores,
                 gpu: gpuLabel,
                 gpuAccent: const Color(0xFFFF5252),
-                onBattery: () => onOpen(RodinScreen.charging),
-                onCpu: () => onOpen(RodinScreen.cpuControl),
-                onGpu: () => onOpen(RodinScreen.maliGpu),
+                onBattery: () => onOpen(MalachiteScreen.charging),
+                onCpu: () => onOpen(MalachiteScreen.cpuControl),
+                onGpu: () => onOpen(MalachiteScreen.maliGpu),
               ),
             ),
             const SizedBox(height: 12),
@@ -4520,7 +4522,7 @@ class HubsScreen extends StatelessWidget {
                       subtitle: cpuSummary,
                       icon: Icons.memory_rounded,
                       accent: const Color(0xFF67C2FF),
-                      onTap: () => onOpen(RodinScreen.cpuControl),
+                      onTap: () => onOpen(MalachiteScreen.cpuControl),
                     ),
                     const _HubControlDivider(),
                     _HubControlRow(
@@ -4530,7 +4532,7 @@ class HubsScreen extends StatelessWidget {
                       value: gpuLabel,
                       icon: Icons.sports_esports_rounded,
                       accent: const Color(0xFFFF5252),
-                      onTap: () => onOpen(RodinScreen.maliGpu),
+                      onTap: () => onOpen(MalachiteScreen.maliGpu),
                     ),
                     const _HubControlDivider(),
                     _HubControlRow(
@@ -4538,7 +4540,7 @@ class HubsScreen extends StatelessWidget {
                       subtitle: 'Governors, scheduler & device tuning',
                       icon: Icons.tune_rounded,
                       accent: const Color(0xFFFFB84D),
-                      onTap: () => onOpen(RodinScreen.advancedConfiguration),
+                      onTap: () => onOpen(MalachiteScreen.advancedConfiguration),
                     ),
                     const _HubControlDivider(),
                     _HubControlRow(
@@ -4546,7 +4548,7 @@ class HubsScreen extends StatelessWidget {
                       subtitle: 'DRAM & storage ranges and exact locks',
                       icon: Icons.storage_rounded,
                       accent: const Color(0xFFB087FF),
-                      onTap: () => onOpen(RodinScreen.subsystemClocks),
+                      onTap: () => onOpen(MalachiteScreen.subsystemClocks),
                     ),
                     const _HubControlDivider(),
                     _HubControlRow(
@@ -4556,7 +4558,7 @@ class HubsScreen extends StatelessWidget {
                       wrapSubtitle: true,
                       icon: Icons.apps_rounded,
                       accent: const Color(0xFFB087FF),
-                      onTap: () => onOpen(RodinScreen.perAppControls),
+                      onTap: () => onOpen(MalachiteScreen.perAppControls),
                     ),
                   ],
                 ),
@@ -4577,7 +4579,7 @@ class HubsScreen extends StatelessWidget {
                       subtitle: '$touchMode · Sampling and instant boost',
                       icon: Icons.swipe_rounded,
                       accent: const Color(0xFF41C98A),
-                      onTap: () => onOpen(RodinScreen.touchBoost),
+                      onTap: () => onOpen(MalachiteScreen.touchBoost),
                     ),
                     const _HubControlDivider(),
                     _HubControlRow(
@@ -4585,7 +4587,7 @@ class HubsScreen extends StatelessWidget {
                       subtitle: '$displayMode · Color and HDR tuning',
                       icon: Icons.palette_rounded,
                       accent: const Color(0xFFB087FF),
-                      onTap: () => onOpen(RodinScreen.displayStudio),
+                      onTap: () => onOpen(MalachiteScreen.displayStudio),
                     ),
                     const _HubControlDivider(),
                     _HubControlRow(
@@ -4593,7 +4595,7 @@ class HubsScreen extends StatelessWidget {
                       subtitle: 'Material You palettes for Android & apps',
                       icon: Icons.color_lens_rounded,
                       accent: const Color(0xFFB087FF),
-                      onTap: () => onOpen(RodinScreen.systemColors),
+                      onTap: () => onOpen(MalachiteScreen.systemColors),
                     ),
                     const _HubControlDivider(),
                     _HubControlRow(
@@ -4601,7 +4603,7 @@ class HubsScreen extends StatelessWidget {
                       subtitle: '1.5K · Canvas, density and refresh rate',
                       icon: Icons.grid_view_rounded,
                       accent: const Color(0xFFFFBE63),
-                      onTap: () => onOpen(RodinScreen.resolution),
+                      onTap: () => onOpen(MalachiteScreen.resolution),
                     ),
                   ],
                 ),
@@ -4622,7 +4624,7 @@ class HubsScreen extends StatelessWidget {
                       subtitle: chargingSummary,
                       icon: Icons.battery_charging_full_rounded,
                       accent: const Color(0xFF41C98A),
-                      onTap: () => onOpen(RodinScreen.charging),
+                      onTap: () => onOpen(MalachiteScreen.charging),
                     ),
                     const _HubControlDivider(),
                     _HubControlRow(
@@ -4630,7 +4632,7 @@ class HubsScreen extends StatelessWidget {
                       subtitle: 'Battery condition and live electrical readings',
                       icon: Icons.health_and_safety_rounded,
                       accent: const Color(0xFF41C98A),
-                      onTap: () => onOpen(RodinScreen.batteryHealth),
+                      onTap: () => onOpen(MalachiteScreen.batteryHealth),
                     ),
                     const _HubControlDivider(),
                     _HubControlRow(
@@ -4638,7 +4640,7 @@ class HubsScreen extends StatelessWidget {
                       subtitle: '$memory · Compression and swap policy',
                       icon: Icons.storage_rounded,
                       accent: const Color(0xFF67C2FF),
-                      onTap: () => onOpen(RodinScreen.zramSwap),
+                      onTap: () => onOpen(MalachiteScreen.zramSwap),
                     ),
                   ],
                 ),
@@ -4654,7 +4656,7 @@ class HubsScreen extends StatelessWidget {
                   subtitle: 'In-game FPS and device load',
                   icon: Icons.sports_esports_rounded,
                   accent: const Color(0xFF74E6C6),
-                  onTap: () => onOpen(RodinScreen.gameMonitor),
+                  onTap: () => onOpen(MalachiteScreen.gameMonitor),
                 ),
               ),
             ),
@@ -4668,7 +4670,7 @@ class HubsScreen extends StatelessWidget {
                   subtitle: 'Bluetooth codecs and audio preferences',
                   icon: Icons.headphones_rounded,
                   accent: const Color(0xFF67C2FF),
-                  onTap: () => onOpen(RodinScreen.audioHub),
+                  onTap: () => onOpen(MalachiteScreen.audioHub),
                 ),
               ),
             ),
@@ -4683,7 +4685,7 @@ class HubsScreen extends StatelessWidget {
                   value: snapshot.serviceStatusLabel,
                   icon: Icons.monitor_heart_rounded,
                   accent: const Color(0xFF74E6C6),
-                  onTap: () => onOpen(RodinScreen.diagnostics),
+                  onTap: () => onOpen(MalachiteScreen.diagnostics),
                 ),
               ),
             ),
@@ -4704,7 +4706,7 @@ class _HubReveal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final moving =
-        RodinMotionViewportScope.inFlightOf(context) ||
+        MalachiteMotionViewportScope.inFlightOf(context) ||
         !TickerMode.valuesOf(context).enabled;
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: moving ? 1 : 0, end: 1),
@@ -4712,8 +4714,8 @@ class _HubReveal extends StatelessWidget {
       // its content transparent behind a muted first-visit arrival ticker.
       duration: moving
           ? Duration.zero
-          : RodinInteractionSettings.motionDuration(duration),
-      curve: RodinInteractionSettings.transitionCurve,
+          : MalachiteInteractionSettings.motionDuration(duration),
+      curve: MalachiteInteractionSettings.transitionCurve,
       child: child,
       builder: (BuildContext context, double value, Widget? child) {
         return Opacity(
@@ -4741,7 +4743,7 @@ class _HubProfileHero extends StatelessWidget {
     required this.onGpu,
   });
   final String profile;
-  final RodinBackendSnapshot snapshot;
+  final MalachiteBackendSnapshot snapshot;
   final String battery;
   final String cores;
   final String gpu;
@@ -4848,7 +4850,7 @@ class _HubMetric extends StatelessWidget {
           color: colors.surface.withValues(alpha: 0.50),
           borderRadius: BorderRadius.circular(13),
           border: Border.all(
-            color: RodinSurfaceLines.inset(colors),
+            color: MalachiteSurfaceLines.inset(colors),
             width: 0.85,
           ),
         ),
@@ -4976,7 +4978,7 @@ class _HubControlDivider extends StatelessWidget {
       child: Divider(
         height: 1,
         thickness: 0.8,
-        color: RodinSurfaceLines.divider(Theme.of(context).colorScheme),
+        color: MalachiteSurfaceLines.divider(Theme.of(context).colorScheme),
       ),
     );
   }
@@ -5125,8 +5127,8 @@ class SupportScreen extends StatelessWidget {
   const SupportScreen({super.key});
 
   void _openLink(int code) {
-    RodinHaptics.confirm();
-    RodinBackend.instance.openSupportLink(code);
+    MalachiteHaptics.confirm();
+    MalachiteBackend.instance.openSupportLink(code);
   }
 
   @override
@@ -5134,10 +5136,10 @@ class SupportScreen extends StatelessWidget {
     final ColorScheme colors = Theme.of(context).colorScheme;
     final bool dark = Theme.of(context).brightness == Brightness.dark;
 
-    return RodinScrollPage(
+    return MalachiteScrollPage(
       topPadding: 16,
       children: <Widget>[
-        const RodinHeader(
+        const MalachiteHeader(
           title: 'Support',
           subtitle: 'Community, source and system information',
         ),
@@ -5152,7 +5154,7 @@ class SupportScreen extends StatelessWidget {
                 children: <Widget>[
                   Align(
                     alignment: Alignment.topCenter,
-                    child: _RodinAppEmblem(size: 60, color: colors.primary),
+                    child: _MalachiteAppEmblem(size: 60, color: colors.primary),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -5181,8 +5183,8 @@ class SupportScreen extends StatelessWidget {
                           spacing: 5,
                           runSpacing: 4,
                           children: <Widget>[
-                            const RodinVersionSecret(
-                              version: 'v$rodinVersionName',
+                            const MalachiteVersionSecret(
+                              version: 'v$malachiteVersionName',
                             ),
                             const StatusPill(
                               label: 'Native Service',
@@ -5219,7 +5221,7 @@ class SupportScreen extends StatelessWidget {
                                       ),
                                     ),
                                     TextSpan(
-                                      text: rodinReleaseCodename,
+                                      text: malachiteReleaseCodename,
                                       style: TextStyle(
                                         color: colors.primary,
                                         fontWeight: FontWeight.w800,
@@ -5365,8 +5367,8 @@ class SupportScreen extends StatelessWidget {
   }
 }
 
-class _RodinAppEmblem extends StatelessWidget {
-  const _RodinAppEmblem({required this.size, required this.color});
+class _MalachiteAppEmblem extends StatelessWidget {
+  const _MalachiteAppEmblem({required this.size, required this.color});
 
   final double size;
   final Color color;
@@ -5558,24 +5560,24 @@ class _ChargingScreenState extends State<ChargingScreen> {
   @override
   void initState() {
     super.initState();
-    RodinBackend.instance.refresh();
+    MalachiteBackend.instance.refresh();
     if (widget.focusRequest > 0) _focusBypass();
   }
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<RodinBackendSnapshot>(
-      stream: RodinBackend.instance.snapshots,
-      initialData: RodinBackend.instance.latest,
+    return StreamBuilder<MalachiteBackendSnapshot>(
+      stream: MalachiteBackend.instance.snapshots,
+      initialData: MalachiteBackend.instance.latest,
       builder:
           (
             BuildContext context,
-            AsyncSnapshot<RodinBackendSnapshot> asyncSnapshot,
+            AsyncSnapshot<MalachiteBackendSnapshot> asyncSnapshot,
           ) {
-            final RodinBackendSnapshot snapshot =
-                asyncSnapshot.data ?? RodinBackend.instance.latest;
+            final MalachiteBackendSnapshot snapshot =
+                asyncSnapshot.data ?? MalachiteBackend.instance.latest;
 
-            return RodinScrollPage(
+            return MalachiteScrollPage(
               children: <Widget>[
                 DetailHeader(title: 'Charging Control', onBack: widget.onBack),
                 const SizedBox(height: 3),
@@ -5593,6 +5595,8 @@ class _ChargingScreenState extends State<ChargingScreen> {
                   key: _bypassKey,
                   child: _BypassChargingCard(snapshot: snapshot),
                 ),
+                const SizedBox(height: 9),
+                _ChargingLimitCard(snapshot: snapshot),
               ],
             );
           },
@@ -5600,10 +5604,342 @@ class _ChargingScreenState extends State<ChargingScreen> {
   }
 }
 
+class _ChargingLimitCard extends StatefulWidget {
+  const _ChargingLimitCard({required this.snapshot});
+
+  final MalachiteBackendSnapshot snapshot;
+
+  @override
+  State<_ChargingLimitCard> createState() => _ChargingLimitCardState();
+}
+
+class _ChargingLimitCardState extends State<_ChargingLimitCard> {
+  static const Color accent = Color(0xFF3ECF8E);
+  bool? _pending;
+  int? _limitPending;
+  int? _limitPreview;
+
+  MalachiteBackendSnapshot get snapshot => widget.snapshot;
+
+  @override
+  void didUpdateWidget(covariant _ChargingLimitCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_pending != null &&
+        (MalachiteBackend.instance.chargeLimitEnabled == _pending ||
+            snapshot.chargingWriteState == -1)) {
+      _pending = null;
+    }
+    if (_limitPending != null &&
+        (MalachiteBackend.instance.chargeLimitThreshold == _limitPending ||
+            snapshot.chargingWriteState == -1)) {
+      _limitPending = null;
+    }
+  }
+
+  String _stateLabel(bool enabled) {
+    if (!snapshot.ready) return 'BACKEND UNAVAILABLE';
+    if (!snapshot.serviceEnabled) return 'DISABLED';
+    if (_pending != null) return 'APPLYING';
+    if (!MalachiteBackend.instance.chargeLimitSupported) return 'NOT SUPPORTED';
+    if (!enabled) return 'OFF';
+    return 'ACTIVE';
+  }
+
+  String _description(bool enabled) {
+    if (!snapshot.ready) {
+      return 'Connect to the device backend to check input_suspend support.';
+    }
+    if (!snapshot.serviceEnabled) {
+      return 'Malachite Essential is disabled. Enable it in Settings to use charging limit.';
+    }
+    if (_pending != null) return 'Applying the charging limit…';
+    if (!MalachiteBackend.instance.chargeLimitSupported) {
+      return 'The kernel input_suspend node is required. Charging limit '
+          'controls charger input directly; it does not provide direct '
+          'system power the way bypass charging does.';
+    }
+    if (!enabled) {
+      return 'Suspends charger input at the selected battery level — 80, 85, '
+          '90 or 95% — and releases it automatically when the level drops '
+          'below the limit. Disabling releases input_suspend at once. Works '
+          'independently of this page and the app.';
+    }
+    final int limit = MalachiteBackend.instance.chargeLimitThreshold;
+    if (MalachiteBackend.instance.chargeLimitError == 1) {
+      return 'The saved limit is still enabled, but input_suspend control or '
+          'battery telemetry is unavailable right now.';
+    }
+    if (snapshot.usbOnline == 0) {
+      return 'Charging limit is armed at $limit%. Connect a charger to use it.';
+    }
+    if (MalachiteBackend.instance.chargeLimitState == 1) {
+      return 'Charger input is suspended at $limit%. The battery discharges '
+          'as you use the phone; charging resumes automatically when the '
+          'level drops below $limit%.';
+    }
+    return 'Charging up to $limit%. At $limit%, charger input is suspended '
+        '(input_suspend=1) and charging resumes only when the level drops '
+        'below $limit%.';
+  }
+
+  void _setEnabled(bool enabled) {
+    if (_pending != null ||
+        _limitPending != null ||
+        snapshot.chargingWriteState == 1 ||
+        !MalachiteBackend.instance.chargeLimitSupported) {
+      return;
+    }
+    setState(() => _pending = enabled);
+    MalachiteHaptics.toggle(enabled);
+    if (!MalachiteBackend.instance.setChargeLimit(enabled)) {
+      setState(() => _pending = null);
+      MalachiteHaptics.reject();
+      MalachiteBackend.instance.refresh();
+    }
+  }
+
+  void _setLimit(int limit) {
+    setState(() => _limitPreview = null);
+    if (_limitPending != null || !snapshot.controlsAvailable) return;
+    if (limit == MalachiteBackend.instance.chargeLimitThreshold) return;
+    MalachiteHaptics.segment();
+    setState(() => _limitPending = limit);
+    if (!MalachiteBackend.instance.setChargeLimitThreshold(limit)) {
+      setState(() => _limitPending = null);
+      MalachiteHaptics.reject();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colors = Theme.of(context).colorScheme;
+    final bool supported = MalachiteBackend.instance.chargeLimitSupported;
+    final bool enabled =
+        _pending ?? MalachiteBackend.instance.chargeLimitEnabled;
+    final bool applying = _pending != null || snapshot.chargingWriteState == 1;
+    final String state = _stateLabel(enabled);
+
+    return SurfaceCard(
+      padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
+      accent: supported ? accent : colors.onSurfaceVariant,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: <Color>[
+                      accent.withValues(alpha: enabled ? 0.30 : 0.14),
+                      accent.withValues(alpha: enabled ? 0.09 : 0.035),
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: accent.withValues(alpha: enabled ? 0.42 : 0.18),
+                  ),
+                ),
+                child: Center(
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween<double>(begin: 0, end: enabled ? 1 : 0),
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 420),
+                    curve: Curves.easeOutCubic,
+                    builder:
+                        (BuildContext context, double flow, Widget? child) {
+                          return CustomPaint(
+                            size: const Size(32, 32),
+                            painter: _ChargeLimitPainter(
+                              color: supported
+                                  ? accent
+                                  : colors.onSurfaceVariant,
+                              flow: flow,
+                            ),
+                          );
+                        },
+                  ),
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const Text(
+                      'Charging Limit Control',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: (enabled ? accent : colors.onSurfaceVariant)
+                            .withValues(alpha: 0.11),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        state,
+                        style: TextStyle(
+                          fontSize: 8.6,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.55,
+                          color: enabled ? accent : colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Switch.adaptive(
+                value: enabled,
+                onChanged: supported && snapshot.controlsAvailable
+                    ? _setEnabled
+                    : null,
+                activeThumbColor: accent,
+                activeTrackColor: accent.withValues(alpha: 0.34),
+              ),
+            ],
+          ),
+          const SizedBox(height: 11),
+          Row(
+            children: <Widget>[
+              const Expanded(
+                child: Text(
+                  'Set limit at',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                ),
+              ),
+              Text(
+                '${_limitPreview ?? _limitPending ?? MalachiteBackend.instance.chargeLimitThreshold}%',
+                style: const TextStyle(
+                  color: accent,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          MalachiteChargeLimitSelector(
+            value:
+                _limitPending ?? MalachiteBackend.instance.chargeLimitThreshold,
+            enabled:
+                supported &&
+                snapshot.controlsAvailable &&
+                !applying &&
+                _limitPending == null,
+            onChanged: _setLimit,
+            onPreview: (limit) {
+              MalachiteHaptics.frequentSegment();
+              setState(() => _limitPreview = limit);
+            },
+            accent: accent,
+          ),
+          const SizedBox(height: 11),
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+            decoration: BoxDecoration(
+              color: (supported ? accent : colors.onSurfaceVariant).withValues(
+                alpha: 0.065,
+              ),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: (supported ? accent : colors.onSurfaceVariant)
+                    .withValues(alpha: 0.16),
+              ),
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight:
+                    MediaQuery.textScalerOf(context).scale(10.7) * 1.35 * 5,
+              ),
+              child: Text(
+                _description(enabled),
+                style: TextStyle(
+                  fontSize: 10.7,
+                  height: 1.35,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ChargeLimitPainter extends CustomPainter {
+  const _ChargeLimitPainter({required this.color, required this.flow});
+
+  final Color color;
+  final double flow;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 32, size.height / 32);
+    final Paint stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final Paint fill = Paint()..color = color.withValues(alpha: 0.30);
+    final Paint solid = Paint()..color = color;
+
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(4, 9, 22, 14),
+        const Radius.circular(3),
+      ),
+      stroke,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(27, 13, 3.5, 6),
+        const Radius.circular(1),
+      ),
+      stroke,
+    );
+    if (flow > 0) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(5.8, 17.5 - 5.8 * flow, 18.4, 5.8 * flow),
+          const Radius.circular(1.5),
+        ),
+        fill,
+      );
+    }
+    canvas.drawLine(const Offset(11, 8), const Offset(11, 24), solid);
+    canvas.drawLine(const Offset(8.6, 8), const Offset(13.4, 8), solid);
+    canvas.drawLine(const Offset(8.6, 24), const Offset(13.4, 24), solid);
+  }
+
+  @override
+  bool shouldRepaint(_ChargeLimitPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.flow != flow;
+}
+
 class _BypassChargingCard extends StatefulWidget {
   const _BypassChargingCard({required this.snapshot});
 
-  final RodinBackendSnapshot snapshot;
+  final MalachiteBackendSnapshot snapshot;
 
   @override
   State<_BypassChargingCard> createState() => _BypassChargingCardState();
@@ -5617,24 +5953,24 @@ class _BypassChargingCardState extends State<_BypassChargingCard> {
 
   bool get _directPowerConfirmed => isBypassDirectPowerConfirmed(
     ready: snapshot.ready,
-    enabled: RodinBackend.instance.bypassChargingEnabled,
-    kernelActive: RodinBackend.instance.bypassHardwareActive,
+    enabled: MalachiteBackend.instance.bypassChargingEnabled,
+    kernelActive: MalachiteBackend.instance.bypassHardwareActive,
     usbOnline: snapshot.usbOnline,
     batteryCurrentA: snapshot.batteryCurrentA,
   );
 
-  RodinBackendSnapshot get snapshot => widget.snapshot;
+  MalachiteBackendSnapshot get snapshot => widget.snapshot;
 
   @override
   void didUpdateWidget(covariant _BypassChargingCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (_pending != null &&
-        (RodinBackend.instance.bypassChargingEnabled == _pending ||
+        (MalachiteBackend.instance.bypassChargingEnabled == _pending ||
             snapshot.chargingWriteState == -1)) {
       _pending = null;
     }
     if (_thresholdPending != null &&
-        (RodinBackend.instance.bypassThreshold == _thresholdPending ||
+        (MalachiteBackend.instance.bypassThreshold == _thresholdPending ||
             snapshot.chargingWriteState == -1)) {
       _thresholdPending = null;
     }
@@ -5644,9 +5980,9 @@ class _BypassChargingCardState extends State<_BypassChargingCard> {
     if (!snapshot.ready) return 'BACKEND UNAVAILABLE';
     if (!snapshot.serviceEnabled) return 'DISABLED';
     if (_pending != null) return 'APPLYING';
-    if (!RodinBackend.instance.bypassChargingSupported) return 'NOT SUPPORTED';
+    if (!MalachiteBackend.instance.bypassChargingSupported) return 'NOT SUPPORTED';
     if (!enabled) return 'OFF';
-    return switch (RodinBackend.instance.bypassPhase) {
+    return switch (MalachiteBackend.instance.bypassPhase) {
       1 => 'CHARGING TO THRESHOLD',
       2 => 'ARMED',
       4 when _directPowerConfirmed => 'DIRECT POWER',
@@ -5665,7 +6001,7 @@ class _BypassChargingCardState extends State<_BypassChargingCard> {
       return 'Malachite Essential is disabled. Enable it in Settings to use bypass charging.';
     }
     if (_pending != null) return 'Applying the kernel bypass setting…';
-    if (!RodinBackend.instance.bypassChargingSupported) {
+    if (!MalachiteBackend.instance.bypassChargingSupported) {
       return 'A compatible kernel power-path bypass node is required. '
           'input_suspend is not used: stopping charger input alone does not '
           'provide direct system power.';
@@ -5678,21 +6014,21 @@ class _BypassChargingCardState extends State<_BypassChargingCard> {
     if (snapshot.usbOnline == 0) {
       return 'Bypass is armed. Connect a charger to activate direct system power.';
     }
-    final int threshold = RodinBackend.instance.bypassThreshold;
-    if (RodinBackend.instance.bypassPhase == 1) {
+    final int threshold = MalachiteBackend.instance.bypassThreshold;
+    if (MalachiteBackend.instance.bypassPhase == 1) {
       return 'OEM charging continues below $threshold%. At $threshold%, Malachite Essential '
           'requests bypass automatically. Charging resumes only if the level '
           'falls two percentage points below the threshold.';
     }
-    if (RodinBackend.instance.bypassPhase == 5) {
+    if (MalachiteBackend.instance.bypassPhase == 5) {
       return 'The saved choice is still enabled, but kernel control or battery '
           'telemetry is unavailable. Bypass is not confirmed.';
     }
-    if (RodinBackend.instance.bypassPhase == 6) {
+    if (MalachiteBackend.instance.bypassPhase == 6) {
       return 'Charge pause is requested, but the battery is supplying part of '
           'the load. Check your adapter and cable; direct power is not confirmed.';
     }
-    if (RodinBackend.instance.bypassPhase == 7) {
+    if (MalachiteBackend.instance.bypassPhase == 7) {
       return 'Battery current shows charging despite the bypass request. '
           'Malachite Essential is not reporting this as working bypass.';
     }
@@ -5709,39 +6045,39 @@ class _BypassChargingCardState extends State<_BypassChargingCard> {
     if (_pending != null ||
         _thresholdPending != null ||
         snapshot.chargingWriteState == 1 ||
-        !RodinBackend.instance.bypassChargingSupported) {
+        !MalachiteBackend.instance.bypassChargingSupported) {
       return;
     }
     setState(() => _pending = enabled);
-    RodinHaptics.toggle(enabled);
-    if (!RodinBackend.instance.setBypassCharging(enabled)) {
+    MalachiteHaptics.toggle(enabled);
+    if (!MalachiteBackend.instance.setBypassCharging(enabled)) {
       setState(() => _pending = null);
-      RodinHaptics.reject();
-      RodinBackend.instance.refresh();
+      MalachiteHaptics.reject();
+      MalachiteBackend.instance.refresh();
     }
   }
 
   void _setThreshold(int threshold) {
     setState(() => _thresholdPreview = null);
     if (_thresholdPending != null || !snapshot.controlsAvailable) return;
-    if (threshold == RodinBackend.instance.bypassThreshold) return;
-    RodinHaptics.segment();
+    if (threshold == MalachiteBackend.instance.bypassThreshold) return;
+    MalachiteHaptics.segment();
     setState(() => _thresholdPending = threshold);
-    if (!RodinBackend.instance.setBypassThreshold(threshold)) {
+    if (!MalachiteBackend.instance.setBypassThreshold(threshold)) {
       setState(() => _thresholdPending = null);
-      RodinHaptics.reject();
+      MalachiteHaptics.reject();
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final ColorScheme colors = Theme.of(context).colorScheme;
-    final bool supported = RodinBackend.instance.bypassChargingSupported;
+    final bool supported = MalachiteBackend.instance.bypassChargingSupported;
     if (!supported) {
       return const SizedBox.shrink();
     }
     final bool enabled =
-        _pending ?? RodinBackend.instance.bypassChargingEnabled;
+        _pending ?? MalachiteBackend.instance.bypassChargingEnabled;
     final bool applying = _pending != null || snapshot.chargingWriteState == 1;
     final String state = _stateLabel(enabled);
 
@@ -5852,10 +6188,10 @@ class _BypassChargingCardState extends State<_BypassChargingCard> {
               Text(
                 (_thresholdPreview ??
                             _thresholdPending ??
-                            RodinBackend.instance.bypassThreshold) <=
+                            MalachiteBackend.instance.bypassThreshold) <=
                         0
                     ? 'Immediately'
-                    : '${_thresholdPreview ?? _thresholdPending ?? RodinBackend.instance.bypassThreshold}%',
+                    : '${_thresholdPreview ?? _thresholdPending ?? MalachiteBackend.instance.bypassThreshold}%',
                 style: const TextStyle(
                   color: accent,
                   fontWeight: FontWeight.w800,
@@ -5865,8 +6201,8 @@ class _BypassChargingCardState extends State<_BypassChargingCard> {
             ],
           ),
           const SizedBox(height: 8),
-          RodinBypassThresholdSelector(
-            value: _thresholdPending ?? RodinBackend.instance.bypassThreshold,
+          MalachiteBypassThresholdSelector(
+            value: _thresholdPending ?? MalachiteBackend.instance.bypassThreshold,
             enabled:
                 supported &&
                 snapshot.controlsAvailable &&
@@ -5874,7 +6210,7 @@ class _BypassChargingCardState extends State<_BypassChargingCard> {
                 _thresholdPending == null,
             onChanged: _setThreshold,
             onPreview: (threshold) {
-              RodinHaptics.frequentSegment();
+              MalachiteHaptics.frequentSegment();
               setState(() => _thresholdPreview = threshold);
             },
             accent: accent,
@@ -5995,7 +6331,7 @@ class _BypassPowerPathPainter extends CustomPainter {
 class _ChargingBatteryCard extends StatelessWidget {
   const _ChargingBatteryCard({required this.snapshot});
 
-  final RodinBackendSnapshot snapshot;
+  final MalachiteBackendSnapshot snapshot;
 
   static const Color accent = Color(0xFF35C997);
 
@@ -6013,7 +6349,7 @@ class _ChargingBatteryCard extends StatelessWidget {
   }
 
   String _wattage() {
-    final int milliwatts = RodinBackend.instance.chargingLiveMilliwatts;
+    final int milliwatts = MalachiteBackend.instance.chargingLiveMilliwatts;
     if (snapshot.batteryStatus != 1 || milliwatts < 0) return '—';
     return '${(milliwatts / 1000).toStringAsFixed(1)} W';
   }
@@ -6021,7 +6357,7 @@ class _ChargingBatteryCard extends StatelessWidget {
   String _adapter() {
     final int selected = snapshot.chargingMode;
     if (selected > 0) return '$selected W';
-    final int watts = RodinBackend.instance.chargingAdapterWatts;
+    final int watts = MalachiteBackend.instance.chargingAdapterWatts;
     return watts > 0 ? '$watts W' : 'Detecting';
   }
 
@@ -6030,14 +6366,14 @@ class _ChargingBatteryCard extends StatelessWidget {
 
   String _status() {
     if (snapshot.controlsAvailable &&
-        RodinBackend.instance.bypassChargingEnabled &&
-        RodinBackend.instance.bypassPhase == 4) {
+        MalachiteBackend.instance.bypassChargingEnabled &&
+        MalachiteBackend.instance.bypassPhase == 4) {
       return 'Direct power · Battery charging paused';
     }
-    if (RodinBackend.instance.bypassChargingEnabled) {
-      switch (RodinBackend.instance.bypassPhase) {
+    if (MalachiteBackend.instance.bypassChargingEnabled) {
+      switch (MalachiteBackend.instance.bypassPhase) {
         case 1:
-          return 'Charging to ${RodinBackend.instance.bypassThreshold}%';
+          return 'Charging to ${MalachiteBackend.instance.bypassThreshold}%';
         case 3:
           return 'Charge pause requested · Power settling';
         case 5:
@@ -6094,8 +6430,8 @@ class _ChargingBatteryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colors = Theme.of(context).colorScheme;
-    final bool bypassEnabled = RodinBackend.instance.bypassChargingEnabled;
-    final int bypassPhase = RodinBackend.instance.bypassPhase;
+    final bool bypassEnabled = MalachiteBackend.instance.bypassChargingEnabled;
+    final int bypassPhase = MalachiteBackend.instance.bypassPhase;
     final bool isBypass =
         snapshot.ready &&
         snapshot.serviceEnabled &&
@@ -6208,7 +6544,7 @@ class _ChargingBatteryCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          Divider(height: 1, color: RodinSurfaceLines.divider(colors)),
+          Divider(height: 1, color: MalachiteSurfaceLines.divider(colors)),
           const SizedBox(height: 12),
           Row(
             children: <Widget>[
@@ -6283,7 +6619,7 @@ class _ChargingMetric extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surfaceContainer.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: RodinSurfaceLines.inset(colors)),
+        border: Border.all(color: MalachiteSurfaceLines.inset(colors)),
       ),
       child: Row(
         children: <Widget>[
@@ -6375,7 +6711,7 @@ String _chargingProfileDescription(int watts) => switch (watts) {
 class _ChargingModeCard extends StatefulWidget {
   const _ChargingModeCard({required this.snapshot});
 
-  final RodinBackendSnapshot snapshot;
+  final MalachiteBackendSnapshot snapshot;
 
   @override
   State<_ChargingModeCard> createState() => _ChargingModeCardState();
@@ -6385,7 +6721,7 @@ class _ChargingModeCardState extends State<_ChargingModeCard> {
   static const Color accent = Color(0xFF35C997);
   int? _pendingProfile;
 
-  RodinBackendSnapshot get snapshot => widget.snapshot;
+  MalachiteBackendSnapshot get snapshot => widget.snapshot;
 
   @override
   void didUpdateWidget(covariant _ChargingModeCard oldWidget) {
@@ -6399,10 +6735,10 @@ class _ChargingModeCardState extends State<_ChargingModeCard> {
 
   String _detail(int selected) {
     if (!snapshot.ready) return 'Charging backend unavailable';
-    if (!RodinBackend.instance.chargingControlSupported) {
+    if (!MalachiteBackend.instance.chargingControlSupported) {
       return 'Malachite Essential FCC control is unavailable on this kernel';
     }
-    if (RodinBackend.instance.bypassChargingEnabled) {
+    if (MalachiteBackend.instance.bypassChargingEnabled) {
       return 'Disable Bypass Charging to use charging profiles';
     }
     if (snapshot.chargingWriteState == 1) {
@@ -6419,18 +6755,18 @@ class _ChargingModeCardState extends State<_ChargingModeCard> {
   void _select(int profile) {
     final bool allowed =
         snapshot.controlsAvailable &&
-        RodinBackend.instance.chargingControlSupported &&
-        !RodinBackend.instance.bypassChargingEnabled &&
+        MalachiteBackend.instance.chargingControlSupported &&
+        !MalachiteBackend.instance.bypassChargingEnabled &&
         snapshot.chargingWriteState != 1;
     if (!allowed || profile == (_pendingProfile ?? snapshot.chargingMode)) {
       return;
     }
-    RodinHaptics.segment();
+    MalachiteHaptics.segment();
     setState(() => _pendingProfile = profile);
-    if (!RodinBackend.instance.setChargingProfile(profile)) {
+    if (!MalachiteBackend.instance.setChargingProfile(profile)) {
       setState(() => _pendingProfile = null);
-      RodinHaptics.reject();
-      RodinBackend.instance.refresh();
+      MalachiteHaptics.reject();
+      MalachiteBackend.instance.refresh();
     }
   }
 
@@ -6442,8 +6778,8 @@ class _ChargingModeCardState extends State<_ChargingModeCard> {
     final IconData profileIcon = _chargingProfileIcon(selected);
     final bool enabled =
         snapshot.controlsAvailable &&
-        RodinBackend.instance.chargingControlSupported &&
-        !RodinBackend.instance.bypassChargingEnabled &&
+        MalachiteBackend.instance.chargingControlSupported &&
+        !MalachiteBackend.instance.bypassChargingEnabled &&
         snapshot.chargingWriteState != 1;
 
     return SurfaceCard(
@@ -6515,7 +6851,7 @@ class _ChargingModeCardState extends State<_ChargingModeCard> {
             ],
           ),
           const SizedBox(height: 13),
-          if (RodinBackend.instance.bypassChargingEnabled) ...<Widget>[
+          if (MalachiteBackend.instance.bypassChargingEnabled) ...<Widget>[
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
@@ -6898,7 +7234,7 @@ class _ChargingPowerSpectrum extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surfaceContainer.withValues(alpha: 0.38),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: RodinSurfaceLines.inset(colors)),
+        border: Border.all(color: MalachiteSurfaceLines.inset(colors)),
       ),
       child: Column(
         children: <Widget>[
@@ -7074,7 +7410,7 @@ class _TouchBoostScreenState extends State<TouchBoostScreen> {
   @override
   void initState() {
     super.initState();
-    RodinBackend.instance.refresh();
+    MalachiteBackend.instance.refresh();
   }
 
   @override
@@ -7084,7 +7420,7 @@ class _TouchBoostScreenState extends State<TouchBoostScreen> {
   }
 
   bool _selectProfile(int profile) {
-    final bool accepted = RodinBackend.instance.setTouchProfile(profile);
+    final bool accepted = MalachiteBackend.instance.setTouchProfile(profile);
     if (!accepted) {
       return false;
     }
@@ -7098,7 +7434,7 @@ class _TouchBoostScreenState extends State<TouchBoostScreen> {
       _pendingTimer = Timer(const Duration(milliseconds: 3400), () {
         if (!mounted) return;
         setState(() => _pendingProfile = null);
-        RodinBackend.instance.refresh();
+        MalachiteBackend.instance.refresh();
       });
     }
     return true;
@@ -7135,8 +7471,8 @@ class _TouchBoostScreenState extends State<TouchBoostScreen> {
   @override
   Widget build(BuildContext context) {
     return _BackendSnapshotBuilder(
-      builder: (RodinBackendSnapshot snapshot) {
-        final RodinBackend backend = RodinBackend.instance;
+      builder: (MalachiteBackendSnapshot snapshot) {
+        final MalachiteBackend backend = MalachiteBackend.instance;
         final int savedProfile =
             (1 <= snapshot.touchState && snapshot.touchState <= 3)
             ? snapshot.touchState
@@ -7166,7 +7502,7 @@ class _TouchBoostScreenState extends State<TouchBoostScreen> {
             snapshot.touchHal == 1 &&
             !snapshot.busy;
 
-        return RodinScrollPage(
+        return MalachiteScrollPage(
           children: <Widget>[
             DetailHeader(title: 'Touch Response', onBack: widget.onBack),
             const SizedBox(height: 4),
@@ -7383,9 +7719,9 @@ class _TouchProfileTile extends StatelessWidget {
             ? () {
                 final bool accepted = onSelected(profile);
                 if (accepted) {
-                  RodinHaptics.segment();
+                  MalachiteHaptics.segment();
                 } else {
-                  RodinHaptics.reject();
+                  MalachiteHaptics.reject();
                 }
               }
             : null,
@@ -7477,8 +7813,8 @@ class _TouchProfileTile extends StatelessWidget {
   }
 }
 
-class RodinNestedBackController {
-  const RodinNestedBackController._();
+class MalachiteNestedBackController {
+  const MalachiteNestedBackController._();
 
   static Object? _owner;
   static bool Function()? _handler;
@@ -7533,18 +7869,18 @@ class _DisplayStudioScreenState extends State<DisplayStudioScreen> {
   void initState() {
     super.initState();
 
-    RodinNestedBackController.attach(
+    MalachiteNestedBackController.attach(
       this,
       _consumeNestedBack,
       canPreview: () => _showColourModes,
     );
 
-    RodinBackend.instance.refresh();
+    MalachiteBackend.instance.refresh();
   }
 
   @override
   void dispose() {
-    RodinNestedBackController.detach(this);
+    MalachiteNestedBackController.detach(this);
     super.dispose();
   }
 
@@ -7573,7 +7909,7 @@ class _DisplayStudioScreenState extends State<DisplayStudioScreen> {
       return;
     }
 
-    RodinHaptics.back();
+    MalachiteHaptics.back();
 
     setState(() {
       _colourTransitionForward = false;
@@ -7583,8 +7919,8 @@ class _DisplayStudioScreenState extends State<DisplayStudioScreen> {
 
   Widget _buildColourModes(
     BuildContext context,
-    RodinBackendSnapshot snapshot,
-    RodinBackend backend,
+    MalachiteBackendSnapshot snapshot,
+    MalachiteBackend backend,
     int gamut,
     List<int> expert,
     bool expertEnabled,
@@ -7595,7 +7931,7 @@ class _DisplayStudioScreenState extends State<DisplayStudioScreen> {
     final bool expertCalibrationEnabled =
         expertEnabled && snapshot.displayColor == 0;
 
-    return RodinScrollPage(
+    return MalachiteScrollPage(
       children: <Widget>[
         DetailHeader(title: 'Colour modes', onBack: _closeColourModes),
         const SizedBox(height: 4),
@@ -7887,9 +8223,9 @@ class _DisplayStudioScreenState extends State<DisplayStudioScreen> {
                   onPressed: expertCalibrationEnabled
                       ? () {
                           if (backend.resetExpertDisplay()) {
-                            RodinHaptics.confirm();
+                            MalachiteHaptics.confirm();
                           } else {
-                            RodinHaptics.reject();
+                            MalachiteHaptics.reject();
                           }
                         }
                       : null,
@@ -7906,15 +8242,15 @@ class _DisplayStudioScreenState extends State<DisplayStudioScreen> {
 
   Widget _buildDisplayStudioRoot(
     BuildContext context,
-    RodinBackendSnapshot snapshot,
-    RodinBackend backend,
+    MalachiteBackendSnapshot snapshot,
+    MalachiteBackend backend,
     bool expertEnabled,
   ) {
     final ColorScheme colors = Theme.of(context).colorScheme;
 
     final Color accent = colors.primary;
 
-    return RodinScrollPage(
+    return MalachiteScrollPage(
       children: <Widget>[
         DetailHeader(title: 'Display Studio', onBack: widget.onBack),
         const SizedBox(height: 4),
@@ -8008,8 +8344,8 @@ class _DisplayStudioScreenState extends State<DisplayStudioScreen> {
   @override
   Widget build(BuildContext context) {
     return _BackendSnapshotBuilder(
-      builder: (RodinBackendSnapshot snapshot) {
-        final RodinBackend backend = RodinBackend.instance;
+      builder: (MalachiteBackendSnapshot snapshot) {
+        final MalachiteBackend backend = MalachiteBackend.instance;
 
         final int gamut = backend.extendedValue(2);
 
@@ -8043,19 +8379,19 @@ class _DisplayStudioScreenState extends State<DisplayStudioScreen> {
         return AnimatedSwitcher(
           duration: MediaQuery.disableAnimationsOf(context)
               ? Duration.zero
-              : RodinInteractionSettings.motionDuration(320),
+              : MalachiteInteractionSettings.motionDuration(320),
           reverseDuration: MediaQuery.disableAnimationsOf(context)
               ? Duration.zero
-              : RodinInteractionSettings.motionDuration(220),
+              : MalachiteInteractionSettings.motionDuration(220),
           layoutBuilder: (Widget? currentChild, List<Widget> previousChildren) {
-            return rodinDetailLayout(
+            return malachiteDetailLayout(
               currentChild,
               previousChildren,
               forward: _colourTransitionForward,
             );
           },
           transitionBuilder: (Widget child, Animation<double> animation) {
-            return RodinDetailTransition(
+            return MalachiteDetailTransition(
               animation: animation,
               previewThrough: true,
               forward: _colourTransitionForward,
@@ -8075,7 +8411,7 @@ class _DisplayStudioScreenState extends State<DisplayStudioScreen> {
                   ? 'display-studio-colour-modes'
                   : 'display-studio-root',
             ),
-            child: RodinPredictivePlane(
+            child: MalachitePredictivePlane(
               nested: true,
               destination: _showColourModes
                   ? _buildDisplayStudioRoot(
@@ -8113,7 +8449,7 @@ class _CpuControlScreenState extends State<CpuControlScreen> {
   @override
   void initState() {
     super.initState();
-    RodinBackend.instance.refresh();
+    MalachiteBackend.instance.refresh();
   }
 
   @override
@@ -8155,8 +8491,8 @@ class _CpuControlScreenState extends State<CpuControlScreen> {
   }
 
   void _applyCorePreset(String name, List<int> onlineCores, Color accent) {
-    RodinHaptics.confirm();
-    final RodinBackend backend = RodinBackend.instance;
+    MalachiteHaptics.confirm();
+    final MalachiteBackend backend = MalachiteBackend.instance;
     backend.setCpuManualMode(true);
     for (int i = 1; i <= 7; i++) {
       backend.setCpuCoreOnline(i, onlineCores.contains(i));
@@ -8176,8 +8512,8 @@ class _CpuControlScreenState extends State<CpuControlScreen> {
     final bool isDark = theme.brightness == Brightness.dark;
 
     return _BackendSnapshotBuilder(
-      builder: (RodinBackendSnapshot s) {
-        final RodinBackend backend = RodinBackend.instance;
+      builder: (MalachiteBackendSnapshot s) {
+        final MalachiteBackend backend = MalachiteBackend.instance;
         final int manual = backend.extendedValue(34);
         final int writeAck = backend.extendedValue(35);
         final int savedMask = backend.extendedValue(36);
@@ -8209,7 +8545,7 @@ class _CpuControlScreenState extends State<CpuControlScreen> {
 
         return Stack(
           children: <Widget>[
-            RodinScrollPage(
+            MalachiteScrollPage(
               children: <Widget>[
                 DetailHeader(
                   title: 'CPU Core & Frequency',
@@ -8408,7 +8744,7 @@ class _CpuControlScreenState extends State<CpuControlScreen> {
                   enabled: canWrite,
                   stateKnown: manual >= 0,
                   onChanged: (bool val) {
-                    RodinHaptics.toggle(val);
+                    MalachiteHaptics.toggle(val);
                     return backend.setCpuManualMode(val);
                   },
                 ),
@@ -8539,7 +8875,7 @@ class _CpuControlScreenState extends State<CpuControlScreen> {
                           onChanged: cpu == 0
                               ? null
                               : (bool online) {
-                                  RodinHaptics.toggle(online);
+                                  MalachiteHaptics.toggle(online);
                                   backend.setCpuCoreOnline(cpu, online);
                                 },
                         ),
@@ -8604,7 +8940,7 @@ class _CpuControlScreenState extends State<CpuControlScreen> {
                           clusterTag: 'PERFORMANCE',
                           toggleEnabled: manual == 1 && canWrite,
                           onChanged: (bool online) {
-                            RodinHaptics.toggle(online);
+                            MalachiteHaptics.toggle(online);
                             backend.setCpuCoreOnline(cpu, online);
                           },
                         ),
@@ -8677,13 +9013,13 @@ class _CpuControlScreenState extends State<CpuControlScreen> {
               ],
             ),
 
-            RodinFeedbackOverlay(
+            MalachiteFeedbackOverlay(
               tag: _toastTag,
               message: _toastMessage,
               icon: _toastIcon,
               accent: _toastAccent,
               visible: _toastVisible,
-              duration: RodinInteractionSettings.motionDuration(260),
+              duration: MalachiteInteractionSettings.motionDuration(260),
             ),
           ],
         );
@@ -8929,7 +9265,7 @@ class _CpuFrequencyCardState extends State<_CpuFrequencyCard> {
 
   void _setExactLock(bool lock) {
     if (_exactLock == lock || widget.availableMhz.isEmpty) return;
-    RodinHaptics.segment();
+    MalachiteHaptics.segment();
     setState(() {
       _exactLock = lock;
       if (lock) {
@@ -8950,21 +9286,21 @@ class _CpuFrequencyCardState extends State<_CpuFrequencyCard> {
         widget.availableMhz.isEmpty ||
         _minimumMhz <= 0 ||
         _maximumMhz <= 0) {
-      RodinHaptics.reject();
+      MalachiteHaptics.reject();
       return;
     }
 
-    final bool accepted = RodinBackend.instance.setCpuClusterFreqRange(
+    final bool accepted = MalachiteBackend.instance.setCpuClusterFreqRange(
       widget.policy,
       _minimumMhz,
       _maximumMhz,
     );
     if (!accepted) {
-      RodinHaptics.reject();
+      MalachiteHaptics.reject();
       return;
     }
 
-    RodinHaptics.confirm();
+    MalachiteHaptics.confirm();
     setState(() => _dirty = false);
     widget.onFeedback(
       _exactLock ? 'EXACT LOCK REQUESTED' : 'FREQUENCY RANGE REQUESTED',
@@ -8978,19 +9314,19 @@ class _CpuFrequencyCardState extends State<_CpuFrequencyCard> {
 
   void _reset() {
     if (!widget.enabled) {
-      RodinHaptics.reject();
+      MalachiteHaptics.reject();
       return;
     }
 
-    final bool accepted = RodinBackend.instance.resetCpuClusterFreqRange(
+    final bool accepted = MalachiteBackend.instance.resetCpuClusterFreqRange(
       widget.policy,
     );
     if (!accepted) {
-      RodinHaptics.reject();
+      MalachiteHaptics.reject();
       return;
     }
 
-    RodinHaptics.confirm();
+    MalachiteHaptics.confirm();
     setState(() {
       _dirty = false;
       _exactLock = false;
@@ -9199,7 +9535,7 @@ class _CpuFrequencyCardState extends State<_CpuFrequencyCard> {
                         label: _frequencyLabel(_maximumMhz),
                         activeColor: widget.accent,
                         onChangeStart: widget.enabled
-                            ? (_) => RodinHaptics.segment()
+                            ? (_) => MalachiteHaptics.segment()
                             : null,
                         onChanged: widget.enabled
                             ? (double value) {
@@ -9211,11 +9547,11 @@ class _CpuFrequencyCardState extends State<_CpuFrequencyCard> {
                                   _maximumMhz = target;
                                   _dirty = true;
                                 });
-                                RodinHaptics.frequentSegment();
+                                MalachiteHaptics.frequentSegment();
                               }
                             : null,
                         onChangeEnd: widget.enabled
-                            ? (_) => RodinHaptics.confirm()
+                            ? (_) => MalachiteHaptics.confirm()
                             : null,
                       ),
                     ],
@@ -9244,7 +9580,7 @@ class _CpuFrequencyCardState extends State<_CpuFrequencyCard> {
                         ),
                         activeColor: widget.accent,
                         onChangeStart: widget.enabled
-                            ? (_) => RodinHaptics.segment()
+                            ? (_) => MalachiteHaptics.segment()
                             : null,
                         onChanged: widget.enabled
                             ? (RangeValues values) {
@@ -9261,11 +9597,11 @@ class _CpuFrequencyCardState extends State<_CpuFrequencyCard> {
                                   _maximumMhz = maximum;
                                   _dirty = true;
                                 });
-                                RodinHaptics.frequentSegment();
+                                MalachiteHaptics.frequentSegment();
                               }
                             : null,
                         onChangeEnd: widget.enabled
-                            ? (_) => RodinHaptics.confirm()
+                            ? (_) => MalachiteHaptics.confirm()
                             : null,
                       ),
                     ],
@@ -9512,7 +9848,7 @@ class _AdvancedConfigurationScreenState
   @override
   void initState() {
     super.initState();
-    RodinBackend.instance.refresh();
+    MalachiteBackend.instance.refresh();
     _loadTuningCapabilities();
   }
 
@@ -9605,7 +9941,7 @@ class _AdvancedConfigurationScreenState
         : _availableSchedulers();
 
     if (!available.contains(name)) {
-      RodinHaptics.reject();
+      MalachiteHaptics.reject();
       return;
     }
 
@@ -9667,10 +10003,10 @@ class _AdvancedConfigurationScreenState
         _tuningError = null;
       });
 
-      RodinBackend.instance.refresh();
-      RodinHaptics.confirm();
+      MalachiteBackend.instance.refresh();
+      MalachiteHaptics.confirm();
     } catch (error) {
-      RodinHaptics.reject();
+      MalachiteHaptics.reject();
 
       if (!mounted) return;
 
@@ -9690,13 +10026,13 @@ class _AdvancedConfigurationScreenState
   @override
   Widget build(BuildContext context) {
     return _BackendSnapshotBuilder(
-      builder: (RodinBackendSnapshot snapshot) {
-        final RodinBackend backend = RodinBackend.instance;
+      builder: (MalachiteBackendSnapshot snapshot) {
+        final MalachiteBackend backend = MalachiteBackend.instance;
         final int drift0 = backend.extendedValue(14);
         final int drift4 = backend.extendedValue(15);
         final int ioDrift = backend.extendedValue(18);
 
-        return RodinScrollPage(
+        return MalachiteScrollPage(
           children: <Widget>[
             DetailHeader(
               title: 'Advanced Configuration',
@@ -9863,11 +10199,11 @@ class _ResolutionScreenState extends State<ResolutionScreen> {
   @override
   void initState() {
     super.initState();
-    RodinBackend.instance.refresh();
+    MalachiteBackend.instance.refresh();
   }
 
   void _applyResolution(int width, int height, int density, String label) {
-    final RodinBackend backend = RodinBackend.instance;
+    final MalachiteBackend backend = MalachiteBackend.instance;
     backend.haptic(2);
     setState(() => _applying = true);
 
@@ -9893,7 +10229,7 @@ class _ResolutionScreenState extends State<ResolutionScreen> {
             elevation: 0,
             padding: EdgeInsets.zero,
             margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            content: RodinFeedbackCard(
+            content: MalachiteFeedbackCard(
               tag: 'RESOLUTION',
               icon: Icons.check_circle_rounded,
               accent: const Color(0xFFFFBE63),
@@ -9914,8 +10250,8 @@ class _ResolutionScreenState extends State<ResolutionScreen> {
     final bool dark = Theme.of(context).brightness == Brightness.dark;
 
     return _BackendSnapshotBuilder(
-      builder: (RodinBackendSnapshot snapshot) {
-        final RodinBackend backend = RodinBackend.instance;
+      builder: (MalachiteBackendSnapshot snapshot) {
+        final MalachiteBackend backend = MalachiteBackend.instance;
         final int activeWidth = backend.extendedValue(22);
         final int activeHeight = backend.extendedValue(23);
         final int hzX10 = backend.extendedValue(24);
@@ -10021,7 +10357,7 @@ class _ResolutionScreenState extends State<ResolutionScreen> {
           ),
         ];
 
-        return RodinScrollPage(
+        return MalachiteScrollPage(
           children: <Widget>[
             DetailHeader(title: 'Resolution', onBack: widget.onBack),
             const SizedBox(height: 4),
@@ -10335,7 +10671,7 @@ class _ResolutionScreenState extends State<ResolutionScreen> {
                     max: 1440,
                     divisions: 72,
                     activeColor: accent,
-                    onChangeStart: (_) => RodinHaptics.segment(),
+                    onChangeStart: (_) => MalachiteHaptics.segment(),
                     onChanged: (double val) {
                       final int w = val.round();
                       setState(() {
@@ -10345,9 +10681,9 @@ class _ResolutionScreenState extends State<ResolutionScreen> {
                           _customDensity = _densityForWidth(nativeDensity, w);
                         }
                       });
-                      RodinHaptics.frequentSegment();
+                      MalachiteHaptics.frequentSegment();
                     },
-                    onChangeEnd: (_) => RodinHaptics.confirm(),
+                    onChangeEnd: (_) => MalachiteHaptics.confirm(),
                   ),
 
                   // Height Slider
@@ -10381,16 +10717,16 @@ class _ResolutionScreenState extends State<ResolutionScreen> {
                     activeColor: accent,
                     onChangeStart: _lockAspectRatio
                         ? null
-                        : (_) => RodinHaptics.segment(),
+                        : (_) => MalachiteHaptics.segment(),
                     onChanged: _lockAspectRatio
                         ? null
                         : (double val) {
                             setState(() => _customHeight = val.round());
-                            RodinHaptics.frequentSegment();
+                            MalachiteHaptics.frequentSegment();
                           },
                     onChangeEnd: _lockAspectRatio
                         ? null
-                        : (_) => RodinHaptics.confirm(),
+                        : (_) => MalachiteHaptics.confirm(),
                   ),
 
                   // Density Slider
@@ -10425,12 +10761,12 @@ class _ResolutionScreenState extends State<ResolutionScreen> {
                     max: densityMax.toDouble(),
                     divisions: (densityMax - 160) ~/ 5,
                     activeColor: accent,
-                    onChangeStart: (_) => RodinHaptics.segment(),
+                    onChangeStart: (_) => MalachiteHaptics.segment(),
                     onChanged: (double val) {
                       setState(() => _customDensity = val.round());
-                      RodinHaptics.frequentSegment();
+                      MalachiteHaptics.frequentSegment();
                     },
-                    onChangeEnd: (_) => RodinHaptics.confirm(),
+                    onChangeEnd: (_) => MalachiteHaptics.confirm(),
                   ),
 
                   const SizedBox(height: 6),
@@ -10789,8 +11125,8 @@ class _ZramSwapScreenState extends State<ZramSwapScreen> {
   @override
   void initState() {
     super.initState();
-    RodinBackend.instance.refresh();
-    final int currentSize = RodinBackend.instance.extendedValue(39);
+    MalachiteBackend.instance.refresh();
+    final int currentSize = MalachiteBackend.instance.extendedValue(39);
     final int activeSize = currentSize >= 0 ? currentSize : 8192;
     _customSliderMb = activeSize;
     const List<int> standardPresets = <int>[0, 4096, 8192, 12288, 16384];
@@ -10825,7 +11161,7 @@ class _ZramSwapScreenState extends State<ZramSwapScreen> {
   }
 
   void _applyPresetSize(int sizeMb, String title, IconData icon, Color accent) {
-    RodinHaptics.confirm();
+    MalachiteHaptics.confirm();
     setState(() {
       _isCustomMode = false;
       _optimisticSizeMb = sizeMb;
@@ -10833,7 +11169,7 @@ class _ZramSwapScreenState extends State<ZramSwapScreen> {
       _applying = true;
     });
 
-    final bool applied = RodinBackend.instance.setZramSize(sizeMb);
+    final bool applied = MalachiteBackend.instance.setZramSize(sizeMb);
     if (!applied) {
       setState(() {
         _optimisticSizeMb = null;
@@ -10845,7 +11181,7 @@ class _ZramSwapScreenState extends State<ZramSwapScreen> {
         Icons.error_rounded,
         const Color(0xFFFF5A64),
       );
-      RodinBackend.instance.refresh();
+      MalachiteBackend.instance.refresh();
       return;
     }
     _showGlassToast(
@@ -10857,7 +11193,7 @@ class _ZramSwapScreenState extends State<ZramSwapScreen> {
       accent,
     );
     Future<void>.delayed(const Duration(milliseconds: 400), () {
-      RodinBackend.instance.refresh();
+      MalachiteBackend.instance.refresh();
       if (mounted) {
         setState(() => _applying = false);
       }
@@ -10865,7 +11201,7 @@ class _ZramSwapScreenState extends State<ZramSwapScreen> {
   }
 
   void _applyCustomSize(int sizeMb) {
-    RodinHaptics.confirm();
+    MalachiteHaptics.confirm();
     setState(() {
       _isCustomMode = true;
       _optimisticSizeMb = sizeMb;
@@ -10873,7 +11209,7 @@ class _ZramSwapScreenState extends State<ZramSwapScreen> {
       _applying = true;
     });
 
-    final bool applied = RodinBackend.instance.setZramSize(sizeMb);
+    final bool applied = MalachiteBackend.instance.setZramSize(sizeMb);
     if (!applied) {
       setState(() {
         _optimisticSizeMb = null;
@@ -10885,7 +11221,7 @@ class _ZramSwapScreenState extends State<ZramSwapScreen> {
         Icons.error_rounded,
         const Color(0xFFFF5A64),
       );
-      RodinBackend.instance.refresh();
+      MalachiteBackend.instance.refresh();
       return;
     }
     _showGlassToast(
@@ -10897,7 +11233,7 @@ class _ZramSwapScreenState extends State<ZramSwapScreen> {
       const Color(0xFF67C2FF),
     );
     Future<void>.delayed(const Duration(milliseconds: 400), () {
-      RodinBackend.instance.refresh();
+      MalachiteBackend.instance.refresh();
       if (mounted) {
         setState(() => _applying = false);
       }
@@ -10905,7 +11241,7 @@ class _ZramSwapScreenState extends State<ZramSwapScreen> {
   }
 
   void _applyAlgorithm(int algCode) {
-    RodinHaptics.confirm();
+    MalachiteHaptics.confirm();
     setState(() => _optimisticAlgCode = algCode);
 
     final List<String> algNames = <String>['LZ4', 'ZSTD', 'LZO-RLE', 'LZO'];
@@ -10913,7 +11249,7 @@ class _ZramSwapScreenState extends State<ZramSwapScreen> {
         ? algNames[algCode]
         : 'LZ4';
 
-    final bool applied = RodinBackend.instance.setZramAlgorithm(algCode);
+    final bool applied = MalachiteBackend.instance.setZramAlgorithm(algCode);
     if (!applied) {
       setState(() => _optimisticAlgCode = null);
       _showGlassToast(
@@ -10922,7 +11258,7 @@ class _ZramSwapScreenState extends State<ZramSwapScreen> {
         Icons.error_rounded,
         const Color(0xFFFF5A64),
       );
-      RodinBackend.instance.refresh();
+      MalachiteBackend.instance.refresh();
       return;
     }
     _showGlassToast(
@@ -10932,15 +11268,15 @@ class _ZramSwapScreenState extends State<ZramSwapScreen> {
       const Color(0xFF41C98A),
     );
     Future<void>.delayed(const Duration(milliseconds: 400), () {
-      RodinBackend.instance.refresh();
+      MalachiteBackend.instance.refresh();
     });
   }
 
   void _applySwappiness(int swappiness) {
-    RodinHaptics.confirm();
+    MalachiteHaptics.confirm();
     setState(() => _optimisticSwappiness = swappiness);
 
-    final bool applied = RodinBackend.instance.setZramSwappiness(swappiness);
+    final bool applied = MalachiteBackend.instance.setZramSwappiness(swappiness);
     if (!applied) {
       setState(() => _optimisticSwappiness = null);
       _showGlassToast(
@@ -10949,7 +11285,7 @@ class _ZramSwapScreenState extends State<ZramSwapScreen> {
         Icons.error_rounded,
         const Color(0xFFFF5A64),
       );
-      RodinBackend.instance.refresh();
+      MalachiteBackend.instance.refresh();
       return;
     }
     _showGlassToast(
@@ -10958,12 +11294,12 @@ class _ZramSwapScreenState extends State<ZramSwapScreen> {
       Icons.speed_rounded,
       const Color(0xFFFFB84D),
     );
-    RodinBackend.instance.refresh();
+    MalachiteBackend.instance.refresh();
   }
 
   void _compactMemory() {
     if (_compacting) return;
-    RodinHaptics.confirm();
+    MalachiteHaptics.confirm();
     setState(() => _compacting = true);
 
     _showGlassToast(
@@ -10973,9 +11309,9 @@ class _ZramSwapScreenState extends State<ZramSwapScreen> {
       const Color(0xFF74E6C6),
     );
 
-    RodinBackend.instance.compactZram();
+    MalachiteBackend.instance.compactZram();
     Future<void>.delayed(const Duration(milliseconds: 600), () {
-      RodinBackend.instance.refresh();
+      MalachiteBackend.instance.refresh();
       if (mounted) {
         setState(() => _compacting = false);
         _showGlassToast(
@@ -10989,7 +11325,7 @@ class _ZramSwapScreenState extends State<ZramSwapScreen> {
   }
 
   void _resetDefaults() {
-    RodinHaptics.confirm();
+    MalachiteHaptics.confirm();
     setState(() {
       _isCustomMode = false;
       _optimisticSizeMb = 8192;
@@ -10998,9 +11334,9 @@ class _ZramSwapScreenState extends State<ZramSwapScreen> {
       _customSliderMb = 8192;
     });
 
-    final bool swappinessApplied = RodinBackend.instance.setZramSwappiness(100);
-    final bool algorithmApplied = RodinBackend.instance.setZramAlgorithm(0);
-    final bool sizeApplied = RodinBackend.instance.setZramSize(8192);
+    final bool swappinessApplied = MalachiteBackend.instance.setZramSwappiness(100);
+    final bool algorithmApplied = MalachiteBackend.instance.setZramAlgorithm(0);
+    final bool sizeApplied = MalachiteBackend.instance.setZramSize(8192);
     if (!swappinessApplied || !algorithmApplied || !sizeApplied) {
       setState(() {
         _optimisticSizeMb = null;
@@ -11013,7 +11349,7 @@ class _ZramSwapScreenState extends State<ZramSwapScreen> {
         Icons.error_rounded,
         const Color(0xFFFF5A64),
       );
-      RodinBackend.instance.refresh();
+      MalachiteBackend.instance.refresh();
       return;
     }
     _showGlassToast(
@@ -11023,7 +11359,7 @@ class _ZramSwapScreenState extends State<ZramSwapScreen> {
       const Color(0xFF41C98A),
     );
     Future<void>.delayed(const Duration(milliseconds: 500), () {
-      RodinBackend.instance.refresh();
+      MalachiteBackend.instance.refresh();
     });
   }
 
@@ -11036,8 +11372,8 @@ class _ZramSwapScreenState extends State<ZramSwapScreen> {
         : const Color(0xFF0077E6);
 
     return _BackendSnapshotBuilder(
-      builder: (RodinBackendSnapshot snapshot) {
-        final RodinBackend backend = RodinBackend.instance;
+      builder: (MalachiteBackendSnapshot snapshot) {
+        final MalachiteBackend backend = MalachiteBackend.instance;
         final int rawSizeMb = backend.extendedValue(39);
         final int activeSizeMb =
             _optimisticSizeMb ?? (rawSizeMb >= 0 ? rawSizeMb : 8192);
@@ -11129,7 +11465,7 @@ class _ZramSwapScreenState extends State<ZramSwapScreen> {
 
         return Stack(
           children: <Widget>[
-            RodinScrollPage(
+            MalachiteScrollPage(
               children: <Widget>[
                 DetailHeader(
                   title: 'ZRAM & Swap Manager',
@@ -11378,16 +11714,16 @@ class _ZramSwapScreenState extends State<ZramSwapScreen> {
                         max: 25600,
                         divisions: 25,
                         activeColor: accent,
-                        onChangeStart: (_) => RodinHaptics.segment(),
+                        onChangeStart: (_) => MalachiteHaptics.segment(),
                         onChanged: (double val) {
                           setState(() {
                             _customSliderMb = val.round();
                             _isCustomMode = true;
                           });
-                          RodinHaptics.frequentSegment();
+                          MalachiteHaptics.frequentSegment();
                         },
                         onChangeEnd: (double val) {
-                          RodinHaptics.confirm();
+                          MalachiteHaptics.confirm();
                           _applyCustomSize(val.round());
                         },
                       ),
@@ -11543,10 +11879,10 @@ class _ZramSwapScreenState extends State<ZramSwapScreen> {
                         max: 200,
                         divisions: 40,
                         activeColor: const Color(0xFFFFB84D),
-                        onChangeStart: (_) => RodinHaptics.segment(),
+                        onChangeStart: (_) => MalachiteHaptics.segment(),
                         onChanged: (double val) {
                           setState(() => _optimisticSwappiness = val.round());
-                          RodinHaptics.frequentSegment();
+                          MalachiteHaptics.frequentSegment();
                         },
                         onChangeEnd: (double val) =>
                             _applySwappiness(val.round()),
@@ -11658,13 +11994,13 @@ class _ZramSwapScreenState extends State<ZramSwapScreen> {
             ),
 
             // FROSTED GLASS HUD TOAST
-            RodinFeedbackOverlay(
+            MalachiteFeedbackOverlay(
               tag: _toastTag,
               message: _toastMessage,
               icon: _toastIcon,
               accent: _toastAccent,
               visible: _toastVisible,
-              duration: RodinInteractionSettings.motionDuration(260),
+              duration: MalachiteInteractionSettings.motionDuration(260),
             ),
           ],
         );
@@ -12012,7 +12348,7 @@ class _MaliGpuScreenState extends State<MaliGpuScreen> {
   @override
   void initState() {
     super.initState();
-    RodinBackend.instance.refresh();
+    MalachiteBackend.instance.refresh();
   }
 
   @override
@@ -12054,7 +12390,7 @@ class _MaliGpuScreenState extends State<MaliGpuScreen> {
     IconData icon,
     Color accent,
   ) {
-    RodinHaptics.confirm();
+    MalachiteHaptics.confirm();
     final bool willUncap = profileCode == 3;
 
     setState(() {
@@ -12074,11 +12410,11 @@ class _MaliGpuScreenState extends State<MaliGpuScreen> {
       accent,
     );
 
-    RodinBackend.instance.setPerformanceProfile(profileCode);
+    MalachiteBackend.instance.setPerformanceProfile(profileCode);
 
     _interactionTimer?.cancel();
     _interactionTimer = Timer(const Duration(milliseconds: 600), () {
-      RodinBackend.instance.refresh();
+      MalachiteBackend.instance.refresh();
       if (mounted) {
         setState(() {
           _optimisticProfile = null;
@@ -12094,7 +12430,7 @@ class _MaliGpuScreenState extends State<MaliGpuScreen> {
   }
 
   void _applyPowerPolicy(int policyCode) {
-    RodinHaptics.confirm();
+    MalachiteHaptics.confirm();
     setState(() => _optimisticPowerPolicy = policyCode);
 
     final String name = policyCode == 1
@@ -12107,9 +12443,9 @@ class _MaliGpuScreenState extends State<MaliGpuScreen> {
       policyCode == 1 ? const Color(0xFFFF5252) : const Color(0xFF67C2FF),
     );
 
-    RodinBackend.instance.setGpuPowerPolicy(policyCode);
+    MalachiteBackend.instance.setGpuPowerPolicy(policyCode);
     Future<void>.delayed(const Duration(milliseconds: 500), () {
-      RodinBackend.instance.refresh();
+      MalachiteBackend.instance.refresh();
       if (mounted) {
         setState(() => _optimisticPowerPolicy = null);
       }
@@ -12117,7 +12453,7 @@ class _MaliGpuScreenState extends State<MaliGpuScreen> {
   }
 
   void _applyGovernor(int govCode) {
-    RodinHaptics.confirm();
+    MalachiteHaptics.confirm();
     setState(() => _optimisticGov = govCode);
 
     const List<String> names = <String>[
@@ -12138,9 +12474,9 @@ class _MaliGpuScreenState extends State<MaliGpuScreen> {
       const Color(0xFF67C2FF),
     );
 
-    RodinBackend.instance.setGpuDevfreqGovernor(govCode);
+    MalachiteBackend.instance.setGpuDevfreqGovernor(govCode);
     Future<void>.delayed(const Duration(milliseconds: 500), () {
-      RodinBackend.instance.refresh();
+      MalachiteBackend.instance.refresh();
       if (mounted) {
         setState(() => _optimisticGov = null);
       }
@@ -12148,7 +12484,7 @@ class _MaliGpuScreenState extends State<MaliGpuScreen> {
   }
 
   void _resetDefault() {
-    RodinHaptics.confirm();
+    MalachiteHaptics.confirm();
     setState(() {
       _optimisticProfile = 0;
       _optimisticUncap = false;
@@ -12166,9 +12502,9 @@ class _MaliGpuScreenState extends State<MaliGpuScreen> {
       const Color(0xFF67C2FF),
     );
 
-    RodinBackend.instance.setPerformanceProfile(0);
+    MalachiteBackend.instance.setPerformanceProfile(0);
     Future<void>.delayed(const Duration(milliseconds: 600), () {
-      RodinBackend.instance.refresh();
+      MalachiteBackend.instance.refresh();
       if (mounted) {
         setState(() {
           _optimisticProfile = null;
@@ -12189,8 +12525,8 @@ class _MaliGpuScreenState extends State<MaliGpuScreen> {
     final ColorScheme colors = Theme.of(context).colorScheme;
 
     return _BackendSnapshotBuilder(
-      builder: (RodinBackendSnapshot snapshot) {
-        final RodinBackend backend = RodinBackend.instance;
+      builder: (MalachiteBackendSnapshot snapshot) {
+        final MalachiteBackend backend = MalachiteBackend.instance;
 
         // Telemetry Slots
         final int liveLoad = backend.extendedValue(45) >= 0
@@ -12282,7 +12618,7 @@ class _MaliGpuScreenState extends State<MaliGpuScreen> {
 
         return Stack(
           children: <Widget>[
-            RodinScrollPage(
+            MalachiteScrollPage(
               children: <Widget>[
                 DetailHeader(
                   title: 'Mali GPU & GED',
@@ -12374,13 +12710,13 @@ class _MaliGpuScreenState extends State<MaliGpuScreen> {
             ),
 
             // FROSTED GLASS HUD TOAST (BOTTOM POSITIONED)
-            RodinFeedbackOverlay(
+            MalachiteFeedbackOverlay(
               tag: _toastTag,
               message: _toastMessage,
               icon: _toastIcon,
               accent: _toastAccent,
               visible: _toastVisible,
-              duration: RodinInteractionSettings.motionDuration(260),
+              duration: MalachiteInteractionSettings.motionDuration(260),
             ),
           ],
         );
@@ -13437,7 +13773,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   @override
   void initState() {
     super.initState();
-    RodinBackend.instance.refresh();
+    MalachiteBackend.instance.refresh();
   }
 
   @override
@@ -13445,8 +13781,8 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
     const Color accent = Color(0xFF74E6C6);
 
     return _BackendSnapshotBuilder(
-      builder: (RodinBackendSnapshot snapshot) {
-        final RodinBackend backend = RodinBackend.instance;
+      builder: (MalachiteBackendSnapshot snapshot) {
+        final MalachiteBackend backend = MalachiteBackend.instance;
         final int phase = backend.extendedValue(0);
         final int perfSupported = backend.extendedValue(11);
         final int perfVerified = backend.extendedValue(12);
@@ -13470,7 +13806,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
         final bool noKnownDrift =
             knownDrifts.isEmpty || knownDrifts.every((int value) => value == 0);
 
-        return RodinScrollPage(
+        return MalachiteScrollPage(
           children: <Widget>[
             DetailHeader(title: 'Diagnostics', onBack: widget.onBack),
             const SizedBox(height: 4),
@@ -13489,7 +13825,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                   ? 'Malachite Essential Disabled'
                   : snapshot.ready
                   ? 'System Health Normal'
-                  : snapshot.connection == RodinConnectionState.connecting
+                  : snapshot.connection == MalachiteConnectionState.connecting
                   ? 'Connecting to System Service'
                   : 'System Service Unavailable',
               subtitle: snapshot.ready && !snapshot.serviceEnabled
@@ -13687,7 +14023,7 @@ class _ExpertSliderRowState extends State<_ExpertSliderRow> {
     _lastHapticBucket = _hapticBucket(rounded);
     _lastSendAt = DateTime.now();
 
-    RodinHaptics.segment();
+    MalachiteHaptics.segment();
   }
 
   void _drag(double value) {
@@ -13703,7 +14039,7 @@ class _ExpertSliderRowState extends State<_ExpertSliderRow> {
 
     if (_lastHapticBucket != bucket) {
       _lastHapticBucket = bucket;
-      RodinHaptics.frequentSegment();
+      MalachiteHaptics.frequentSegment();
     }
 
     // Real DisplayFeature HAL updates continue while dragging,
@@ -13724,9 +14060,9 @@ class _ExpertSliderRowState extends State<_ExpertSliderRow> {
     _lastHapticBucket = null;
 
     if (_lastAccepted == rounded) {
-      RodinHaptics.confirm();
+      MalachiteHaptics.confirm();
     } else {
-      RodinHaptics.reject();
+      MalachiteHaptics.reject();
     }
   }
 
@@ -13918,7 +14254,7 @@ class _SliderCardState extends State<_SliderCard> {
                     final int bucket = _hapticBucket(value);
                     if (_lastHapticBucket != bucket) {
                       _lastHapticBucket = bucket;
-                      RodinHaptics.frequentSegment();
+                      MalachiteHaptics.frequentSegment();
                     }
                     setState(() => _preview = value);
                   }
@@ -13929,9 +14265,9 @@ class _SliderCardState extends State<_SliderCard> {
                     final bool accepted = widget.onChanged(selected);
 
                     if (accepted) {
-                      RodinHaptics.segment();
+                      MalachiteHaptics.segment();
                     } else {
-                      RodinHaptics.reject();
+                      MalachiteHaptics.reject();
                     }
 
                     setState(() {
@@ -13970,13 +14306,13 @@ class _PersistenceStatusRow extends StatelessWidget {
 
 class _BackendSnapshotBuilder extends StatelessWidget {
   const _BackendSnapshotBuilder({required this.builder});
-  final Widget Function(RodinBackendSnapshot snapshot) builder;
+  final Widget Function(MalachiteBackendSnapshot snapshot) builder;
 
   @override
   Widget build(BuildContext context) {
-    return RodinMotionStreamBuilder<RodinBackendSnapshot>(
-      stream: RodinBackend.instance.snapshots,
-      readLatest: () => RodinBackend.instance.latest,
+    return MalachiteMotionStreamBuilder<MalachiteBackendSnapshot>(
+      stream: MalachiteBackend.instance.snapshots,
+      readLatest: () => MalachiteBackend.instance.latest,
       builder: builder,
     );
   }
@@ -14104,9 +14440,9 @@ class _SwitchCard extends StatelessWidget {
                 ? (bool v) {
                     final bool accepted = onChanged(v);
                     if (accepted) {
-                      RodinHaptics.toggle(v);
+                      MalachiteHaptics.toggle(v);
                     } else {
-                      RodinHaptics.reject();
+                      MalachiteHaptics.reject();
                     }
                   }
                 : null,
@@ -14208,9 +14544,9 @@ class _ChoiceCard extends StatelessWidget {
                           if (selected) {
                             final bool accepted = onSelected(option.code);
                             if (accepted) {
-                              RodinHaptics.segment();
+                              MalachiteHaptics.segment();
                             } else {
-                              RodinHaptics.reject();
+                              MalachiteHaptics.reject();
                             }
                           }
                         }
@@ -14472,7 +14808,7 @@ class _CpuStatusRow extends StatelessWidget {
           Switch.adaptive(
             value: online,
             onChanged: toggleEnabled
-                ? RodinHaptics.toggleCallback(onChanged)
+                ? MalachiteHaptics.toggleCallback(onChanged)
                 : null,
             activeThumbColor: accent,
             activeTrackColor: accent.withValues(alpha: 0.35),
@@ -14544,7 +14880,7 @@ class DetailScreen extends StatelessWidget {
     super.key,
   });
 
-  final RodinScreen screen;
+  final MalachiteScreen screen;
   final IconData icon;
   final Color accent;
   final String subtitle;
@@ -14552,7 +14888,7 @@ class DetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return RodinScrollPage(
+    return MalachiteScrollPage(
       children: <Widget>[
         DetailHeader(title: screen.title, onBack: onBack),
         const SizedBox(height: 9),
@@ -14583,8 +14919,8 @@ class DetailScreen extends StatelessWidget {
   }
 }
 
-class RodinScrollPage extends StatefulWidget {
-  const RodinScrollPage({
+class MalachiteScrollPage extends StatefulWidget {
+  const MalachiteScrollPage({
     this.children = const <Widget>[],
     this.slivers,
     this.header,
@@ -14598,10 +14934,10 @@ class RodinScrollPage extends StatefulWidget {
   final double topPadding;
 
   @override
-  State<RodinScrollPage> createState() => _RodinScrollPageState();
+  State<MalachiteScrollPage> createState() => _MalachiteScrollPageState();
 }
 
-class _RodinScrollPageState extends State<RodinScrollPage> {
+class _MalachiteScrollPageState extends State<MalachiteScrollPage> {
   final ScrollController _scrollController = ScrollController();
   final ValueNotifier<double> _scrollPixels = ValueNotifier<double>(0);
   final ValueNotifier<double> _scrollVelocity = ValueNotifier<double>(0);
@@ -14610,9 +14946,9 @@ class _RodinScrollPageState extends State<RodinScrollPage> {
   double _lastScrollOffset = 0;
   bool _edgeLatched = false;
 
-  static const double _rodinPhysicalWidth = 1220;
-  static const double _rodinPhysicalHeight = 2712;
-  static const double _rodinPhysicalCutoutTop = 130;
+  static const double _malachitePhysicalWidth = 1220;
+  static const double _malachitePhysicalHeight = 2712;
+  static const double _malachitePhysicalCutoutTop = 130;
 
   @override
   void initState() {
@@ -14664,16 +15000,16 @@ class _RodinScrollPageState extends State<RodinScrollPage> {
     final double physicalWidth = media.size.width * dpr;
     final double physicalHeight = media.size.height * dpr;
 
-    final bool rodinPortrait =
-        (physicalWidth - _rodinPhysicalWidth).abs() < 8 &&
-        (physicalHeight - _rodinPhysicalHeight).abs() < 8;
+    final bool malachitePortrait =
+        (physicalWidth - _malachitePhysicalWidth).abs() < 8 &&
+        (physicalHeight - _malachitePhysicalHeight).abs() < 8;
 
-    final bool rodinLandscape =
-        (physicalWidth - _rodinPhysicalHeight).abs() < 8 &&
-        (physicalHeight - _rodinPhysicalWidth).abs() < 8;
+    final bool malachiteLandscape =
+        (physicalWidth - _malachitePhysicalHeight).abs() < 8 &&
+        (physicalHeight - _malachitePhysicalWidth).abs() < 8;
 
-    if ((rodinPortrait || rodinLandscape) && dpr > 0) {
-      return _rodinPhysicalCutoutTop / dpr;
+    if ((malachitePortrait || malachiteLandscape) && dpr > 0) {
+      return _malachitePhysicalCutoutTop / dpr;
     }
 
     return 24;
@@ -14690,7 +15026,7 @@ class _RodinScrollPageState extends State<RodinScrollPage> {
 
     final Widget first = widget.children.first;
 
-    if (first is RodinHeader || first is DetailHeader) {
+    if (first is MalachiteHeader || first is DetailHeader) {
       return first;
     }
 
@@ -14698,7 +15034,7 @@ class _RodinScrollPageState extends State<RodinScrollPage> {
   }
 
   String? _titleOf(Widget? header) {
-    if (header is RodinHeader) {
+    if (header is MalachiteHeader) {
       return header.title;
     }
 
@@ -14710,7 +15046,7 @@ class _RodinScrollPageState extends State<RodinScrollPage> {
   }
 
   double _titleStartFont(Widget? header) {
-    if (header is RodinHeader) {
+    if (header is MalachiteHeader) {
       return header.large ? 28 : 24;
     }
 
@@ -14738,7 +15074,7 @@ class _RodinScrollPageState extends State<RodinScrollPage> {
   }
 
   Widget _headerPlaceholder(Widget? header) {
-    if (header is RodinHeader) {
+    if (header is MalachiteHeader) {
       final double titleHeight = header.large ? 38 : 32;
 
       return Column(
@@ -14782,7 +15118,7 @@ class _RodinScrollPageState extends State<RodinScrollPage> {
     final outside =
         position.pixels < position.minScrollExtent - 14 ||
         position.pixels > position.maxScrollExtent + 14;
-    if (outside && !_edgeLatched) RodinHaptics.frequentSegment();
+    if (outside && !_edgeLatched) MalachiteHaptics.frequentSegment();
     _edgeLatched = outside;
     final double next = _scrollController.offset.clamp(0.0, 96.0).toDouble();
 
@@ -14802,9 +15138,9 @@ class _RodinScrollPageState extends State<RodinScrollPage> {
         controller: _scrollController,
         primary: false,
         scrollCacheExtent: ScrollCacheExtent.pixels(
-          RodinMotionViewportScope.scrollCacheExtentOf(context),
+          MalachiteMotionViewportScope.scrollCacheExtentOf(context),
         ),
-        physics: const RodinScrollPhysics(
+        physics: const MalachiteScrollPhysics(
           parent: AlwaysScrollableScrollPhysics(),
         ),
         slivers: <Widget>[
@@ -14824,7 +15160,7 @@ class _RodinScrollPageState extends State<RodinScrollPage> {
           ...widget.slivers!,
           SliverPadding(
             padding: EdgeInsets.only(
-              bottom: RodinBottomLayout.contentClearance(context),
+              bottom: MalachiteBottomLayout.contentClearance(context),
             ),
           ),
         ],
@@ -14838,16 +15174,16 @@ class _RodinScrollPageState extends State<RodinScrollPage> {
         controller: _scrollController,
         primary: false,
         scrollCacheExtent: ScrollCacheExtent.pixels(
-          RodinMotionViewportScope.scrollCacheExtentOf(context),
+          MalachiteMotionViewportScope.scrollCacheExtentOf(context),
         ),
-        physics: const RodinScrollPhysics(
+        physics: const MalachiteScrollPhysics(
           parent: AlwaysScrollableScrollPhysics(),
         ),
         padding: EdgeInsets.fromLTRB(
           16,
           safeTop + widget.topPadding,
           16,
-          RodinBottomLayout.contentClearance(context),
+          MalachiteBottomLayout.contentClearance(context),
         ),
         // One page transition is enough. Replaying a spring on every card adds
         // independent opacity layers and makes Back look unsettled.
@@ -14855,7 +15191,7 @@ class _RodinScrollPageState extends State<RodinScrollPage> {
       );
     }
 
-    final Widget motionChild = RodinScrollMotionScope(
+    final Widget motionChild = MalachiteScrollMotionScope(
       velocity: _scrollVelocity,
       child: scrollChild,
     );
@@ -14871,8 +15207,8 @@ class _RodinScrollPageState extends State<RodinScrollPage> {
                   final double morph = Curves.easeInOutCubic.transform(
                     (pixels / 58).clamp(0.0, 1.0).toDouble(),
                   );
-                  return RodinHeaderHitRegion(
-                    key: const ValueKey<String>('rodin-header-content-clip'),
+                  return MalachiteHeaderHitRegion(
+                    key: const ValueKey<String>('malachite-header-content-clip'),
                     top:
                         safeTop +
                         (ui.lerpDouble(widget.topPadding + 44, 42, morph) ??
@@ -14890,7 +15226,7 @@ class _RodinScrollPageState extends State<RodinScrollPage> {
             child: ValueListenableBuilder<double>(
               valueListenable: _scrollPixels,
               builder: (BuildContext context, double pixels, Widget? child) {
-                return _RodinChromaticGlassMorph(
+                return _MalachiteChromaticGlassMorph(
                   scrollPixels: pixels,
                   safeTop: safeTop,
                   title: _titleOf(header)!,
@@ -14909,8 +15245,8 @@ class _RodinScrollPageState extends State<RodinScrollPage> {
 
 // Let the header sample scrolling pixels for its glass, while keeping covered
 // controls out of touch and accessibility navigation.
-class RodinHeaderHitRegion extends SingleChildRenderObjectWidget {
-  const RodinHeaderHitRegion({
+class MalachiteHeaderHitRegion extends SingleChildRenderObjectWidget {
+  const MalachiteHeaderHitRegion({
     required this.top,
     required super.child,
     super.key,
@@ -14918,18 +15254,18 @@ class RodinHeaderHitRegion extends SingleChildRenderObjectWidget {
   final double top;
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RodinHeaderHitBox(top);
+      _MalachiteHeaderHitBox(top);
   @override
   void updateRenderObject(
     BuildContext context,
     covariant RenderObject renderObject,
-  ) => (renderObject as _RodinHeaderHitBox).top = top;
+  ) => (renderObject as _MalachiteHeaderHitBox).top = top;
 }
 
 /// Paint underneath the frosted header, but never let a hidden control receive
 /// the header's taps. Clipping the paint here would remove the blur's backdrop.
-class _RodinHeaderHitBox extends RenderProxyBox {
-  _RodinHeaderHitBox(this._top);
+class _MalachiteHeaderHitBox extends RenderProxyBox {
+  _MalachiteHeaderHitBox(this._top);
   double _top;
   double get top => _top;
   set top(double value) {
@@ -14946,8 +15282,8 @@ class _RodinHeaderHitBox extends RenderProxyBox {
       position.dy >= top && super.hitTest(result, position: position);
 }
 
-class _RodinChromaticGlassMorph extends StatelessWidget {
-  const _RodinChromaticGlassMorph({
+class _MalachiteChromaticGlassMorph extends StatelessWidget {
+  const _MalachiteChromaticGlassMorph({
     required this.scrollPixels,
     required this.safeTop,
     required this.title,
@@ -15146,8 +15482,8 @@ class _RodinChromaticGlassMorph extends StatelessWidget {
   }
 }
 
-class RodinHeader extends StatelessWidget {
-  const RodinHeader({
+class MalachiteHeader extends StatelessWidget {
+  const MalachiteHeader({
     required this.title,
     required this.subtitle,
     this.large = false,
@@ -15223,7 +15559,7 @@ class DetailHeader extends StatelessWidget {
 class LiveDashboardHero extends StatelessWidget {
   const LiveDashboardHero({super.key});
 
-  String _displayMode(RodinBackendSnapshot snapshot) {
+  String _displayMode(MalachiteBackendSnapshot snapshot) {
     return switch (snapshot.displayColor) {
       0 => 'Original PRO',
       1 => 'Vivid',
@@ -15235,14 +15571,14 @@ class LiveDashboardHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _BackendSnapshotBuilder(
-      builder: (RodinBackendSnapshot snapshot) {
+      builder: (MalachiteBackendSnapshot snapshot) {
         final ColorScheme colors = Theme.of(context).colorScheme;
         final bool ready = snapshot.controlsAvailable;
-        final int onlineCores = _rodinOnlineCoreCount(snapshot);
+        final int onlineCores = _malachiteOnlineCoreCount(snapshot);
         final int activePerf = snapshot.performanceProfile >= 0
             ? snapshot.performanceProfile
             : 0;
-        final String profile = _rodinPerformanceLabel(activePerf);
+        final String profile = _malachitePerformanceLabel(activePerf);
         const String source = 'Active performance profile';
         final String battery = snapshot.batteryCapacity >= 0
             ? '${snapshot.batteryCapacity}%'
@@ -15250,8 +15586,8 @@ class LiveDashboardHero extends StatelessWidget {
         final String temp = snapshot.batteryTempC == null
             ? '—'
             : '${snapshot.batteryTempC!.toStringAsFixed(1)}°C';
-        final String touch = _rodinTouchLabel(snapshot.touchState);
-        final RodinAppearanceConfig appearance = RodinAppearanceScope.of(
+        final String touch = _malachiteTouchLabel(snapshot.touchState);
+        final MalachiteAppearanceConfig appearance = MalachiteAppearanceScope.of(
           context,
         );
 
@@ -15625,7 +15961,7 @@ class _PulseChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surfaceContainer.withValues(alpha: 0.34),
         borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: RodinSurfaceLines.inset(colors)),
+        border: Border.all(color: MalachiteSurfaceLines.inset(colors)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -15952,7 +16288,7 @@ class SurfaceCard extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final bool dark = theme.brightness == Brightness.dark;
     final ColorScheme colors = theme.colorScheme;
-    final RodinAppearanceConfig config = RodinAppearanceScope.of(context);
+    final MalachiteAppearanceConfig config = MalachiteAppearanceScope.of(context);
     final Color activeAccent = accent ?? config.activeAccent;
     final double radius = config.cardRadius;
 
@@ -15974,7 +16310,7 @@ class SurfaceCard extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
-          color: RodinSurfaceLines.border(colors),
+          color: MalachiteSurfaceLines.border(colors),
           width: 0.85,
         ),
         boxShadow: <BoxShadow>[
@@ -16018,7 +16354,7 @@ class SurfaceCard extends StatelessWidget {
         color: dark ? const Color(0xFF101419) : const Color(0xFFF0F4F8),
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
-          color: RodinSurfaceLines.border(colors),
+          color: MalachiteSurfaceLines.border(colors),
         ),
         boxShadow: dark
             ? const <BoxShadow>[]
@@ -16042,7 +16378,7 @@ class SurfaceCard extends StatelessWidget {
               ),
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
-          color: RodinSurfaceLines.border(colors),
+          color: MalachiteSurfaceLines.border(colors),
         ),
         boxShadow: dark
             ? const <BoxShadow>[]
@@ -16239,13 +16575,13 @@ class SectionLabel extends StatelessWidget {
   }
 }
 
-class RodinHaptics {
-  const RodinHaptics._();
+class MalachiteHaptics {
+  const MalachiteHaptics._();
 
-  static final RodinBackend _backend = RodinBackend.instance;
+  static final MalachiteBackend _backend = MalachiteBackend.instance;
 
   static void _send(int kind) {
-    if (!RodinInteractionSettings.hapticsEnabled) return;
+    if (!MalachiteInteractionSettings.hapticsEnabled) return;
     _backend.haptic(kind);
   }
 
@@ -16267,8 +16603,8 @@ class RodinHaptics {
   }
 }
 
-class RodinInteractionSettings {
-  const RodinInteractionSettings._();
+class MalachiteInteractionSettings {
+  const MalachiteInteractionSettings._();
 
   static const int _motionModelVersion = 6;
 
@@ -16281,7 +16617,7 @@ class RodinInteractionSettings {
   static File get _file {
     final Directory parent = Directory.systemTemp.parent;
 
-    return File('${parent.path}/files/rodin-interaction.json');
+    return File('${parent.path}/files/malachite-interaction.json');
   }
 
   static double get motionProgress {
@@ -16434,8 +16770,8 @@ class PressScale extends StatefulWidget {
 class _PressScaleState extends State<PressScale>
     with SingleTickerProviderStateMixin {
   Offset _pressPoint = Offset.zero;
-  final GlobalKey<RodinTouchLightState> _lightKey =
-      GlobalKey<RodinTouchLightState>();
+  final GlobalKey<MalachiteTouchLightState> _lightKey =
+      GlobalKey<MalachiteTouchLightState>();
   late final AnimationController _depth;
   @override
   void initState() {
@@ -16456,7 +16792,7 @@ class _PressScaleState extends State<PressScale>
     }
     _depth.animateWith(
       SpringSimulation(
-        RodinInteractionSettings.interactionSpring,
+        MalachiteInteractionSettings.interactionSpring,
         _depth.value,
         1,
         _depth.velocity.clamp(-4.0, 4.0) + 5,
@@ -16473,7 +16809,7 @@ class _PressScaleState extends State<PressScale>
     final double start = _depth.value;
     _depth.animateWith(
       SpringSimulation(
-        RodinInteractionSettings.interactionSpring,
+        MalachiteInteractionSettings.interactionSpring,
         start,
         0,
         _depth.velocity.clamp(-4.0, 4.0),
@@ -16499,17 +16835,17 @@ class _PressScaleState extends State<PressScale>
       onTapCancel: _release,
       onTapUp: (_) {
         _release();
-        if (widget.enableHaptics) RodinHaptics.tap();
+        if (widget.enableHaptics) MalachiteHaptics.tap();
         widget.onTap?.call();
       },
       child: AnimatedBuilder(
         animation: _depth,
         child: widget.enableLight
-            ? RodinTouchLight(
+            ? MalachiteTouchLight(
                 key: _lightKey,
                 enabled: widget.enableLight,
-                accent: RodinAppearanceScope.of(context).activeAccent,
-                radius: RodinAppearanceScope.of(context).cardRadius,
+                accent: MalachiteAppearanceScope.of(context).activeAccent,
+                radius: MalachiteAppearanceScope.of(context).cardRadius,
                 child: widget.child,
               )
             : widget.child,
@@ -16519,13 +16855,13 @@ class _PressScaleState extends State<PressScale>
               : _depth.value.clamp(-0.08, 1.04).toDouble();
           final double scale = ui.lerpDouble(
             1,
-            RodinInteractionSettings.pressScale,
+            MalachiteInteractionSettings.pressScale,
             depth,
           )!;
           final double opacity = ui
               .lerpDouble(
                 1,
-                RodinInteractionSettings.pressOpacity,
+                MalachiteInteractionSettings.pressOpacity,
                 depth.clamp(0, 1).toDouble(),
               )!
               .clamp(0, 1)
@@ -16548,8 +16884,8 @@ class _PressScaleState extends State<PressScale>
   }
 }
 
-class RodinBottomBar extends StatefulWidget {
-  const RodinBottomBar({
+class MalachiteBottomBar extends StatefulWidget {
+  const MalachiteBottomBar({
     required this.controller,
     required this.currentRoot,
     required this.onSelect,
@@ -16558,15 +16894,15 @@ class RodinBottomBar extends StatefulWidget {
   });
 
   final PageController controller;
-  final RodinScreen currentRoot;
-  final ValueChanged<RodinScreen> onSelect;
+  final MalachiteScreen currentRoot;
+  final ValueChanged<MalachiteScreen> onSelect;
   final VoidCallback? onDragStart;
 
   @override
-  State<RodinBottomBar> createState() => _RodinBottomBarState();
+  State<MalachiteBottomBar> createState() => _MalachiteBottomBarState();
 }
 
-class _RodinBottomBarState extends State<RodinBottomBar>
+class _MalachiteBottomBarState extends State<MalachiteBottomBar>
     with SingleTickerProviderStateMixin {
   late final AnimationController _elasticity = AnimationController.unbounded(
     vsync: this,
@@ -16578,11 +16914,11 @@ class _RodinBottomBarState extends State<RodinBottomBar>
   int? _lastDragIndex;
   bool _dragging = false;
 
-  static const List<RodinScreen> _screens = <RodinScreen>[
-    RodinScreen.home,
-    RodinScreen.hubs,
-    RodinScreen.support,
-    RodinScreen.settings,
+  static const List<MalachiteScreen> _screens = <MalachiteScreen>[
+    MalachiteScreen.home,
+    MalachiteScreen.hubs,
+    MalachiteScreen.support,
+    MalachiteScreen.settings,
   ];
 
   static const List<String> _labels = <String>[
@@ -16626,7 +16962,7 @@ class _RodinBottomBarState extends State<RodinBottomBar>
     _elasticity
       ..stop()
       ..value = 0;
-    RodinHaptics.segment();
+    MalachiteHaptics.segment();
     // Keep one real drag activity alive until release. jumpTo() starts a
     // ballistic page snap after EVERY update, fighting a stationary finger.
     _dockDrag = widget.controller.position.drag(
@@ -16674,7 +17010,7 @@ class _RodinBottomBarState extends State<RodinBottomBar>
 
     if (_lastDragIndex != index) {
       if (_lastDragIndex != null) {
-        RodinHaptics.frequentSegment();
+        MalachiteHaptics.frequentSegment();
       }
       _lastDragIndex = index;
     }
@@ -16703,7 +17039,7 @@ class _RodinBottomBarState extends State<RodinBottomBar>
         ),
       );
     }
-    RodinHaptics.confirm();
+    MalachiteHaptics.confirm();
     // onSelect replaces the drag activity with exactly one target animation;
     // cancelling it first would start a second, competing ballistic snap.
     widget.onSelect(_screens[target]);
@@ -16729,8 +17065,8 @@ class _RodinBottomBarState extends State<RodinBottomBar>
         10 + MediaQuery.viewPaddingOf(context).left,
         0,
         10 + MediaQuery.viewPaddingOf(context).right,
-        RodinBottomLayout.navigationClearance(context) +
-            RodinBottomLayout.dockGap,
+        MalachiteBottomLayout.navigationClearance(context) +
+            MalachiteBottomLayout.dockGap,
       ),
       child: RepaintBoundary(
         child: Container(
@@ -16759,11 +17095,11 @@ class _RodinBottomBarState extends State<RodinBottomBar>
                 sigmaY: 12,
                 tileMode: TileMode.clamp,
               ),
-              child: RodinTouchLight(
+              child: MalachiteTouchLight(
                 accent: _sectionColors[_selectedIndex()],
                 radius: 22,
                 child: Container(
-                  height: RodinBottomLayout.dockHeight,
+                  height: MalachiteBottomLayout.dockHeight,
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -16835,7 +17171,7 @@ class _RodinBottomBarState extends State<RodinBottomBar>
                               Widget navItem(int index) {
                                 final double rawFocus =
                                     (1 - (page - index).abs()).clamp(0.0, 1.0);
-                                final double focus = RodinInteractionSettings
+                                final double focus = MalachiteInteractionSettings
                                     .transitionCurve
                                     .transform(rawFocus);
                                 final Color itemColor = _sectionColors[index];

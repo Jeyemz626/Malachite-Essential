@@ -17,7 +17,7 @@ import org.json.JSONObject;
 import java.util.List;
 
 final class AudioRestoreController {
-    private static final String TAG = "RodinAudioRestore";
+    private static final String TAG = "MalachiteAudioRestore";
     private static int activeAssociationId = -1;
     private static Runnable activeCancellation;
     private static final Handler MAIN =
@@ -85,7 +85,7 @@ final class AudioRestoreController {
                 return;
             }
 
-            if (RodinActivity.isAudioRestoreOwnerActive()) {
+            if (MalachiteActivity.isAudioRestoreOwnerActive()) {
                 Log.i(TAG, "ACTIVITY_OWNS_AUDIO_RESTORE id="
                         + associationId);
                 return;
@@ -134,7 +134,7 @@ final class AudioRestoreController {
         if (proxy == null) return "A2DP_UNAVAILABLE";
         if (device == null) return "DEVICE_UNAVAILABLE";
 
-        if (RodinActivity.isAudioRestoreOwnerActive()) {
+        if (MalachiteActivity.isAudioRestoreOwnerActive()) {
             return "ACTIVITY_OWNS_AUDIO_RESTORE";
         }
 
@@ -240,7 +240,7 @@ final class AudioRestoreController {
                 return "CONFIG_NOT_SELECTABLE";
             }
 
-            if (RodinActivity.isAudioRestoreOwnerActive()) {
+            if (MalachiteActivity.isAudioRestoreOwnerActive()) {
                 return "ACTIVITY_OWNS_AUDIO_RESTORE";
             }
 
@@ -441,7 +441,7 @@ final class AudioRestoreController {
 
                 proxyHolder[0] = proxy;
 
-                if (RodinActivity.isAudioRestoreOwnerActive()) {
+                if (MalachiteActivity.isAudioRestoreOwnerActive()) {
                     Log.i(TAG, "ACTIVITY_TOOK_AUDIO_RESTORE_OWNERSHIP");
                     cleanup.run();
                     return;
@@ -452,7 +452,7 @@ final class AudioRestoreController {
                     public void run() {
                         if (finished[0]) return;
 
-                        if (RodinActivity.isAudioRestoreOwnerActive()) {
+                        if (MalachiteActivity.isAudioRestoreOwnerActive()) {
                             Log.i(TAG, "ACTIVITY_TOOK_AUDIO_RESTORE_OWNERSHIP");
                             cleanup.run();
                             return;
@@ -492,7 +492,7 @@ final class AudioRestoreController {
 
                             Log.i(TAG, "A2DP_ACTIVE_DEVICE_MATCH");
 
-                            if (RodinActivity.isAudioRestoreOwnerActive()) {
+                            if (MalachiteActivity.isAudioRestoreOwnerActive()) {
                                 Log.i(TAG, "ACTIVITY_TOOK_AUDIO_RESTORE_OWNERSHIP");
                                 cleanup.run();
                                 return;
@@ -575,7 +575,7 @@ final class AudioRestoreController {
                                 public void run() {
                                     if (finished[0]) return;
 
-                                    if (RodinActivity.isAudioRestoreOwnerActive()) {
+                                    if (MalachiteActivity.isAudioRestoreOwnerActive()) {
                                         Log.i(TAG, "ACTIVITY_TOOK_AUDIO_RESTORE_OWNERSHIP");
                                         cleanup.run();
                                         return;

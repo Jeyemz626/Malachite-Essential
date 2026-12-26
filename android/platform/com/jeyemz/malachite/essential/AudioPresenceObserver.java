@@ -9,7 +9,7 @@ import android.util.Log;
 
 public final class AudioPresenceObserver {
 
-    private static final String TAG = "RodinAudioCDM";
+    private static final String TAG = "MalachiteAudioCDM";
 
     private AudioPresenceObserver() {}
 

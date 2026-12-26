@@ -4,24 +4,24 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 UI="$ROOT/ui/flutter"
 MAIN="$UI/lib/main.dart"
-BACKEND_DART="$UI/lib/backend/rodin_backend.dart"
+BACKEND_DART="$UI/lib/backend/malachite_backend.dart"
 HOST_LIB="$ROOT/runtime/host-rust/src/lib.rs"
 HOST_BRIDGE="$ROOT/runtime/host-rust/src/backend_bridge.rs"
 DAEMON_LIB="$ROOT/runtime/daemon-rust/src/lib.rs"
 
 SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}"
 PKG="com.jeyemz.malachite.essential"
-COMP="$PKG/.RodinActivity"
+COMP="$PKG/.MalachiteActivity"
 
-STAMP="${RODIN_BUILD_STAMP:-$(date +%Y%m%d-%H%M%S)}"
-OUT="${RODIN_OUTPUT_DIR:-$ROOT/out/release/$STAMP}"
+STAMP="${MALACHITE_BUILD_STAMP:-$(date +%Y%m%d-%H%M%S)}"
+OUT="${MALACHITE_OUTPUT_DIR:-$ROOT/out/release/$STAMP}"
 AOT="$OUT/flutter-aot"
-APK="$OUT/Rodin-Essential.apk"
+APK="$OUT/Malachite-Essential.apk"
 LOG="$OUT/device-logcat.txt"
 
 mkdir -p "$OUT" "$AOT"
 
-echo "===== RODIN ESSENTIAL — NATIVE RELEASE BUILD ====="
+echo "===== MALACHITE ESSENTIAL — NATIVE RELEASE BUILD ====="
 echo "root=$ROOT"
 echo "output=$OUT"
 echo "apk=$APK"
@@ -61,17 +61,17 @@ ANDROID_JAR="$SDK/platforms/android-$PLATFORM/android.jar"
 ENGINE_PREBUILT="$ROOT/runtime/flutter-engine/prebuilt/android-arm64"
 ICU="$ENGINE_PREBUILT/icudtl.dat"
 
-for RODIN_TOOL in flutter cargo python3 keytool readelf sha256sum unzip zip; do
-    command -v "$RODIN_TOOL" >/dev/null 2>&1 || {
-        echo "Missing required tool: $RODIN_TOOL" >&2
+for MALACHITE_TOOL in flutter cargo python3 keytool readelf sha256sum unzip zip; do
+    command -v "$MALACHITE_TOOL" >/dev/null 2>&1 || {
+        echo "Missing required tool: $MALACHITE_TOOL" >&2
         exit 1
     }
 done
 
-for RODIN_FILE in "$LINKER" "$AAPT2" "$ZIPALIGN" "$APKSIGNER" "$ANDROID_JAR" \
+for MALACHITE_FILE in "$LINKER" "$AAPT2" "$ZIPALIGN" "$APKSIGNER" "$ANDROID_JAR" \
     "$ENGINE_PREBUILT/libflutter_engine.so" "$ICU"; do
-    [ -f "$RODIN_FILE" ] || {
-        echo "Missing build dependency: $RODIN_FILE" >&2
+    [ -f "$MALACHITE_FILE" ] || {
+        echo "Missing build dependency: $MALACHITE_FILE" >&2
         exit 1
     }
 done
@@ -96,9 +96,9 @@ export RUSTFLAGS="-L native=$ROOT/runtime/flutter-engine/prebuilt/android-arm64 
     cargo build --release --target aarch64-linux-android
 )
 
-HOST_SO="$CARGO_TARGET_DIR/aarch64-linux-android/release/librodin_essential_host.so"
-DAEMON_BIN="$CARGO_TARGET_DIR/aarch64-linux-android/release/rodin_daemon"
-CTL_BIN="$CARGO_TARGET_DIR/aarch64-linux-android/release/rodin_ctl"
+HOST_SO="$CARGO_TARGET_DIR/aarch64-linux-android/release/libmalachite_essential_host.so"
+DAEMON_BIN="$CARGO_TARGET_DIR/aarch64-linux-android/release/malachite_daemon"
+CTL_BIN="$CARGO_TARGET_DIR/aarch64-linux-android/release/malachite_ctl"
 
 echo
 echo "===== 5. PACKAGE ZERO-DEX / 16K APK ====="
@@ -114,7 +114,7 @@ cp -a "$AOT/flutter_assets/." "$ASSETS/flutter_assets/"
 find "$AOT/flutter_assets" -type f -printf '%P\n' | LC_ALL=C sort > "$ASSETS/flutter_assets.index"
 cp -a "$ICU" "$ASSETS/icudtl.dat"
 
-RODIN_RUNTIME_ASSET_STAMP="$(
+MALACHITE_RUNTIME_ASSET_STAMP="$(
     (
         cd "$ASSETS"
         find flutter_assets -type f -print0 \
@@ -123,10 +123,10 @@ RODIN_RUNTIME_ASSET_STAMP="$(
         sha256sum icudtl.dat
     ) | sha256sum | awk '{print $1}'
 )"
-printf '%s\n' "$RODIN_RUNTIME_ASSET_STAMP" > "$ASSETS/rodin_runtime.stamp"
-echo "RUNTIME_ASSET_STAMP=$RODIN_RUNTIME_ASSET_STAMP"
+printf '%s\n' "$MALACHITE_RUNTIME_ASSET_STAMP" > "$ASSETS/malachite_runtime.stamp"
+echo "RUNTIME_ASSET_STAMP=$MALACHITE_RUNTIME_ASSET_STAMP"
 
-cp -a "$HOST_SO" "$LIBS/librodin_essential_host.so"
+cp -a "$HOST_SO" "$LIBS/libmalachite_essential_host.so"
 cp -a "$ENGINE_PREBUILT/libflutter_engine.so" "$LIBS/libflutter_engine.so"
 cp -a "$AOT/arm64-v8a/app.so" "$LIBS/libapp.so"
 
@@ -157,13 +157,13 @@ ANDROID_SDK_ROOT="$SDK" bash "$ROOT/tools/compile-platform-bridge.sh" "$STAGE"
 (cd "$STAGE/platform-dex" && zip -0 "$UNALIGNED" classes.dex >/dev/null)
 "$ZIPALIGN" -P 16 -f 4 "$UNALIGNED" "$ALIGNED"
 
-KS_PASS="${RODIN_KEYSTORE_PASS:-android}"
-KEY_PASS="${RODIN_KEY_PASS:-$KS_PASS}"
-KEYSTORE="${RODIN_KEYSTORE:-}"
+KS_PASS="${MALACHITE_KEYSTORE_PASS:-android}"
+KEY_PASS="${MALACHITE_KEY_PASS:-$KS_PASS}"
+KEYSTORE="${MALACHITE_KEYSTORE:-}"
 
 if [ -z "$KEYSTORE" ]; then
-    KEYSTORE="$ROOT/out/signing/rodin-essential-development.jks"
-    ALIAS="rodin-essential-development"
+    KEYSTORE="$ROOT/out/signing/malachite-essential-development.jks"
+    ALIAS="malachite-essential-development"
     mkdir -p "$(dirname "$KEYSTORE")"
     if [ ! -f "$KEYSTORE" ]; then
         keytool -genkeypair \
@@ -175,15 +175,15 @@ if [ -z "$KEYSTORE" ]; then
             -keyalg RSA \
             -keysize 4096 \
             -validity 10000 \
-            -dname "CN=Rodin Essential Development,O=Rodin Essential,C=NP" \
+            -dname "CN=Malachite Essential Development,O=Malachite Essential,C=NP" \
             >/dev/null 2>&1
     fi
 else
     [ -f "$KEYSTORE" ] || {
-        echo "RODIN_KEYSTORE does not exist: $KEYSTORE" >&2
+        echo "MALACHITE_KEYSTORE does not exist: $KEYSTORE" >&2
         exit 1
     }
-    ALIAS="${RODIN_KEY_ALIAS:-$(keytool -list -keystore "$KEYSTORE" -storepass "$KS_PASS" | sed -nE 's/^([^,]+), .*/\1/p' | head -1)}"
+    ALIAS="${MALACHITE_KEY_ALIAS:-$(keytool -list -keystore "$KEYSTORE" -storepass "$KS_PASS" | sed -nE 's/^([^,]+), .*/\1/p' | head -1)}"
 fi
 
 [ -n "$ALIAS" ] || {
@@ -212,32 +212,32 @@ ANDROID_SDK_ROOT="$SDK" bash "$ROOT/tools/check-platform-dex.sh" "$APK"
 echo "16K_ZIPALIGN=PASS"
 
 verify_elf_alignment() {
-    local RODIN_ELF="$1"
-    local RODIN_ALIGNMENT
-    local RODIN_LOADS=0
+    local MALACHITE_ELF="$1"
+    local MALACHITE_ALIGNMENT
+    local MALACHITE_LOADS=0
 
-    while read -r RODIN_ALIGNMENT; do
-        [ -n "$RODIN_ALIGNMENT" ] || continue
-        RODIN_LOADS=$((RODIN_LOADS + 1))
-        if [ "$((RODIN_ALIGNMENT))" -lt 16384 ]; then
-            echo "16K_ELF_ALIGNMENT=FAIL file=$RODIN_ELF align=$RODIN_ALIGNMENT" >&2
+    while read -r MALACHITE_ALIGNMENT; do
+        [ -n "$MALACHITE_ALIGNMENT" ] || continue
+        MALACHITE_LOADS=$((MALACHITE_LOADS + 1))
+        if [ "$((MALACHITE_ALIGNMENT))" -lt 16384 ]; then
+            echo "16K_ELF_ALIGNMENT=FAIL file=$MALACHITE_ELF align=$MALACHITE_ALIGNMENT" >&2
             exit 1
         fi
-    done < <(readelf -lW "$RODIN_ELF" | awk '$1 == "LOAD" { print $NF }')
+    done < <(readelf -lW "$MALACHITE_ELF" | awk '$1 == "LOAD" { print $NF }')
 
-    [ "$RODIN_LOADS" -gt 0 ] || {
-        echo "No ELF LOAD segments found: $RODIN_ELF" >&2
+    [ "$MALACHITE_LOADS" -gt 0 ] || {
+        echo "No ELF LOAD segments found: $MALACHITE_ELF" >&2
         exit 1
     }
 }
 
-for RODIN_ELF in \
-    "$LIBS/librodin_essential_host.so" \
+for MALACHITE_ELF in \
+    "$LIBS/libmalachite_essential_host.so" \
     "$LIBS/libflutter_engine.so" \
     "$LIBS/libapp.so" \
     "$DAEMON_BIN" \
     "$CTL_BIN"; do
-    verify_elf_alignment "$RODIN_ELF"
+    verify_elf_alignment "$MALACHITE_ELF"
 done
 echo "16K_ELF_ALIGNMENT=PASS"
 
@@ -249,12 +249,12 @@ import sys
 host, dart = sys.argv[1:]
 source = open(dart, encoding="utf-8").read()
 required = set(
-    re.findall(r"'((?:rodin_backend|rodin_host)_[A-Za-z0-9_]+)'", source)
+    re.findall(r"'((?:malachite_backend|malachite_host)_[A-Za-z0-9_]+)'", source)
 )
 symbols = subprocess.check_output(["readelf", "-Ws", host], text=True)
 exported = set(
     re.findall(
-        r"\b((?:rodin_backend|rodin_host)_[A-Za-z0-9_]+)\s*$",
+        r"\b((?:malachite_backend|malachite_host)_[A-Za-z0-9_]+)\s*$",
         symbols,
         re.MULTILINE,
     )
@@ -265,7 +265,7 @@ if missing:
 print(f"NATIVE_API_PARITY=PASS ({len(required)} Dart lookups)")
 PY
 
-if [ "${RODIN_BUILD_ONLY:-0}" = "1" ]; then
+if [ "${MALACHITE_BUILD_ONLY:-0}" = "1" ]; then
     echo
     echo "===== BUILD-ONLY SUCCESSFUL! ====="
     echo "APK=$APK"
@@ -279,11 +279,11 @@ echo "===== 7. INSTALL ON CONNECTED PHONE ====="
 adb install --no-incremental -r "$APK" || adb install -r "$APK"
 if [ -f "$DAEMON_BIN" ]; then
     echo "Updating daemon and ctl binaries on device..."
-    adb push "$DAEMON_BIN" /data/local/tmp/rodin_daemon >/dev/null
-    adb push "$CTL_BIN" /data/local/tmp/rodin_ctl >/dev/null
-    adb push "$ROOT/android/kernelsu-next/service.sh" /data/local/tmp/rodin-service.sh >/dev/null
-    adb push "$ROOT/android/kernelsu-next/module.prop" /data/local/tmp/rodin-module.prop >/dev/null
-    adb shell "su -c 'if [ -f /data/adb/rodin-essential/watchdog.pid ]; then kill \$(cat /data/adb/rodin-essential/watchdog.pid) 2>/dev/null || true; fi; for p in \$(pidof rodin_daemon) \$(pidof rodin_essentiald); do kill -9 \$p 2>/dev/null || true; done; sleep 0.4; mkdir -p /data/adb/rodin-essential /data/adb/modules/nees_rodin_essential_backend/bin; cp -f /data/local/tmp/rodin_daemon /data/adb/modules/nees_rodin_essential_backend/bin/rodin_daemon; cp -f /data/local/tmp/rodin_ctl /data/adb/modules/nees_rodin_essential_backend/bin/rodin_ctl; cp -f /data/local/tmp/rodin-service.sh /data/adb/modules/nees_rodin_essential_backend/service.sh; cp -f /data/local/tmp/rodin-module.prop /data/adb/modules/nees_rodin_essential_backend/module.prop; touch /data/adb/modules/nees_rodin_essential_backend/skip_mount; chmod 0755 /data/adb/modules/nees_rodin_essential_backend/bin/rodin_daemon /data/adb/modules/nees_rodin_essential_backend/bin/rodin_ctl /data/adb/modules/nees_rodin_essential_backend/service.sh; chmod 0644 /data/adb/modules/nees_rodin_essential_backend/module.prop /data/adb/modules/nees_rodin_essential_backend/skip_mount; chown -R root:root /data/adb/rodin-essential /data/adb/modules/nees_rodin_essential_backend; nohup /data/adb/modules/nees_rodin_essential_backend/service.sh >/dev/null 2>&1 &'" >/dev/null
+    adb push "$DAEMON_BIN" /data/local/tmp/malachite_daemon >/dev/null
+    adb push "$CTL_BIN" /data/local/tmp/malachite_ctl >/dev/null
+    adb push "$ROOT/android/kernelsu-next/service.sh" /data/local/tmp/malachite-service.sh >/dev/null
+    adb push "$ROOT/android/kernelsu-next/module.prop" /data/local/tmp/malachite-module.prop >/dev/null
+    adb shell "su -c 'if [ -f /data/adb/malachite-essential/watchdog.pid ]; then kill \$(cat /data/adb/malachite-essential/watchdog.pid) 2>/dev/null || true; fi; for p in \$(pidof malachite_daemon) \$(pidof malachite_essentiald); do kill -9 \$p 2>/dev/null || true; done; sleep 0.4; mkdir -p /data/adb/malachite-essential /data/adb/modules/nees_malachite_essential_backend/bin; cp -f /data/local/tmp/malachite_daemon /data/adb/modules/nees_malachite_essential_backend/bin/malachite_daemon; cp -f /data/local/tmp/malachite_ctl /data/adb/modules/nees_malachite_essential_backend/bin/malachite_ctl; cp -f /data/local/tmp/malachite-service.sh /data/adb/modules/nees_malachite_essential_backend/service.sh; cp -f /data/local/tmp/malachite-module.prop /data/adb/modules/nees_malachite_essential_backend/module.prop; touch /data/adb/modules/nees_malachite_essential_backend/skip_mount; chmod 0755 /data/adb/modules/nees_malachite_essential_backend/bin/malachite_daemon /data/adb/modules/nees_malachite_essential_backend/bin/malachite_ctl /data/adb/modules/nees_malachite_essential_backend/service.sh; chmod 0644 /data/adb/modules/nees_malachite_essential_backend/module.prop /data/adb/modules/nees_malachite_essential_backend/skip_mount; chown -R root:root /data/adb/malachite-essential /data/adb/modules/nees_malachite_essential_backend; nohup /data/adb/modules/nees_malachite_essential_backend/service.sh >/dev/null 2>&1 &'" >/dev/null
     sleep 1
 fi
 

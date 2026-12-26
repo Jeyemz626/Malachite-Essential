@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rodin_essential_ui/main.dart';
+import 'package:malachite_essential_ui/main.dart';
 
 void main() {
   testWidgets(
@@ -12,7 +12,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final dir = Directory.systemTemp.createTempSync('rodin-monitor-test-');
+      final dir = Directory.systemTemp.createTempSync('malachite-monitor-test-');
       addTearDown(() => dir.deleteSync(recursive: true));
       final file = File('${dir.path}/game-monitor.json');
       await tester.pumpWidget(
@@ -76,7 +76,7 @@ void main() {
   testWidgets(
     'history derives session metrics from samples and skips unavailable FPS',
     (tester) async {
-      final dir = Directory.systemTemp.createTempSync('rodin-history-test-');
+      final dir = Directory.systemTemp.createTempSync('malachite-history-test-');
       addTearDown(() => dir.deleteSync(recursive: true));
       final logs = Directory('${dir.path}/game-history')..createSync();
       File(

@@ -122,7 +122,7 @@ class _GameMonitorScreenState extends State<GameMonitorScreen>
     final colors = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final selected = apps.values.where((v) => v).length;
-    return RodinScrollPage(
+    return MalachiteScrollPage(
       children: [
         DetailHeader(title: 'Game Monitor', onBack: widget.onBack),
         const SizedBox(height: 14),
@@ -442,9 +442,9 @@ class _GameMonitorScreenState extends State<GameMonitorScreen>
                 accent: colors.secondary,
                 onTap: () {
                   ffi.DynamicLibrary.open(
-                    'librodin_essential_host.so',
+                    'libmalachite_essential_host.so',
                   ).lookupFunction<ffi.Int32 Function(), int Function()>(
-                    'rodin_host_open_game_monitor_access',
+                    'malachite_host_open_game_monitor_access',
                   )();
                 },
               ),
