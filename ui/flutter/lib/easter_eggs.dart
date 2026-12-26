@@ -65,7 +65,7 @@ class _RodinVersionSecretState extends State<RodinVersionSecret> {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: 'Rodin Essential version ${widget.version}',
+    label: 'Malachite Essential version ${widget.version}',
     hint: 'Tap four times to discover a secret',
     child: PressScale(
       enableHaptics: false,
@@ -306,7 +306,7 @@ class _RodinSecretRoomState extends State<RodinSecretRoom>
                               ]),
                               child: Semantics(
                                 button: true,
-                                label: 'Rodin Essential logo',
+                                label: 'Malachite Essential logo',
                                 hint:
                                     'Tap for a joke. Hold, then release to play Aurora Drift.',
                                 child: GestureDetector(
@@ -415,7 +415,7 @@ class _RodinSecretRoomState extends State<RodinSecretRoom>
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        'Made with a straight face by NEESCHAL 🇳🇵',
+                        'Made with a straight face by Jeyemz 🇵🇭',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 10,

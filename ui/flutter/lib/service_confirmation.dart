@@ -111,7 +111,7 @@ class RodinServiceConfirmation extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   reset
-                      ? 'Start fresh with no Rodin overrides.'
+                      ? 'Start fresh with no Malachite overrides.'
                       : 'Let your ROM manage the device again.',
                   style: TextStyle(
                     fontSize: 13,
