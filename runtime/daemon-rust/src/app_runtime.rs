@@ -329,7 +329,7 @@ impl Hardware for Adapter {
         match c {
             Control::Touch => set_touch_profile(saved.state.touch.max(0))?,
             Control::Gpu => {
-                apply_performance_profile(saved.state.perf)?;
+                apply_performance_profile(saved.state.perf.max(0))?;
                 let min = saved.state.gpu_min_freq_mhz;
                 let max = saved.state.gpu_max_freq_mhz;
                 if min > 0 && max >= min {
