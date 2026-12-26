@@ -5239,6 +5239,7 @@ pub fn start_background_services() {
     // monitors or touch workers, so nothing is written to hardware.
     if cfg!(target_os = "android") {
         std::thread::spawn(restore_malachite_settings);
+        app_runtime::start();
         return;
     }
     let _ = persisted_state();
