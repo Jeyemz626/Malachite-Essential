@@ -16,4 +16,5 @@ jobs:
           TITLE=$(printf '%s' "$COMMIT_MSG" | head -n 1)
           gh workflow run malachite-release.yml \
             -R Jeyemz626/malachite-builder \
+            --ref main \
             -f commit_msg="$TITLE"
