@@ -7053,6 +7053,7 @@ class TouchBoostScreen extends StatefulWidget {
 }
 
 class _TouchBoostScreenState extends State<TouchBoostScreen> {
+  static bool _lock1000Hz = false;
   int? _pendingProfile;
   Timer? _pendingTimer;
 
@@ -7074,13 +7075,18 @@ class _TouchBoostScreenState extends State<TouchBoostScreen> {
       return false;
     }
 
-    setState(() => _pendingProfile = profile);
-    _pendingTimer?.cancel();
-    _pendingTimer = Timer(const Duration(milliseconds: 3400), () {
-      if (!mounted) return;
-      setState(() => _pendingProfile = null);
-      RodinBackend.instance.refresh();
+    setState(() {
+      _lock1000Hz = profile == 3;
+      _pendingProfile = profile == 3 ? null : profile;
     });
+    _pendingTimer?.cancel();
+    if (profile != 3) {
+      _pendingTimer = Timer(const Duration(milliseconds: 3400), () {
+        if (!mounted) return;
+        setState(() => _pendingProfile = null);
+        RodinBackend.instance.refresh();
+      });
+    }
     return true;
   }
 
@@ -7121,10 +7127,8 @@ class _TouchBoostScreenState extends State<TouchBoostScreen> {
             (1 <= snapshot.touchState && snapshot.touchState <= 3)
             ? snapshot.touchState
             : 0;
-        final int activeProfile =
-            (_pendingProfile == 3 && savedProfile == 2)
-            ? 3
-            : (_pendingProfile ?? savedProfile);
+        final int activeProfile = _pendingProfile ??
+            ((_lock1000Hz && savedProfile == 2) ? 3 : savedProfile);
         final Color accent = _profileAccent(activeProfile);
         final int touchAck = backend.extendedValue(29);
         final int panelCode = backend.extendedValue(62);
@@ -7141,9 +7145,7 @@ class _TouchBoostScreenState extends State<TouchBoostScreen> {
           _ => snapshot.touchHal == 1 ? 'Vendor HAL ready' : 'Unavailable',
         };
         final bool applying =
-            _pendingProfile != null &&
-            savedProfile != _pendingProfile &&
-            !(_pendingProfile == 3 && savedProfile == 2);
+            _pendingProfile != null && savedProfile != _pendingProfile;
         final bool oemManaged = activeProfile == 0 && !applying;
         final bool controlsEnabled =
             snapshot.controlsAvailable &&
