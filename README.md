@@ -3,7 +3,7 @@
 Malachite Essential is a native hardware-control application for Xiaomi Malachite
 (POCO X7 / Redmi Note 14 Pro 5G) and its MediaTek Dimensity 7300-Ultra platform.
 
-> Malachite port of [Malachite Essential](https://github.com/NEESCHAL-3/Malachite-Essential)
+> Malachite port of [Rodin Essential](https://github.com/NEESCHAL-3/Rodin-Essential)
 > by NEESCHAL-3, rebranded by Jeyemz626. It combines an Android `NativeActivity`, a Flutter AOT
 > interface, a Rust host runtime, and a separately privileged Rust daemon. The
 > UI and hardware-control logic remain native/AOT. A small, framework-only DEX

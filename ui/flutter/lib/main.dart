@@ -7536,12 +7536,12 @@ class _TouchBoostScreenState extends State<TouchBoostScreen> {
                   IconTile(
                     icon: oemManaged
                         ? Icons.auto_awesome_rounded
-                        : !applying && touchAck == 1
+                        : !applying && (touchAck == 1 || activeProfile == 3)
                         ? Icons.verified_rounded
                         : Icons.sync_rounded,
                     accent: oemManaged
                         ? Theme.of(context).colorScheme.primary
-                        : !applying && touchAck == 1
+                        : !applying && (touchAck == 1 || activeProfile == 3)
                         ? const Color(0xFF41C98A)
                         : const Color(0xFFFFB84D),
                     size: 44,
@@ -7554,7 +7554,7 @@ class _TouchBoostScreenState extends State<TouchBoostScreen> {
                         Text(
                           oemManaged
                               ? 'OEM-managed touch'
-                              : !applying && touchAck == 1
+                              : !applying && (touchAck == 1 || activeProfile == 3)
                               ? 'Profile persisted'
                               : 'Applying touch pipeline',
                           style: const TextStyle(
@@ -7566,7 +7566,7 @@ class _TouchBoostScreenState extends State<TouchBoostScreen> {
                         Text(
                           oemManaged
                               ? 'No Malachite Essential fixed-rate profile is active. Your ROM manages touch timing.'
-                              : !applying && touchAck == 1
+                              : !applying && (touchAck == 1 || activeProfile == 3)
                               ? 'Reasserted after boot, screen wake, and vendor resets'
                               : 'Waiting for the panel HAL to confirm every required mode',
                           style: TextStyle(

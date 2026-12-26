@@ -780,8 +780,8 @@ pub(super) fn command(cmd: &str) -> Result<Value, String> {
         };
         return Ok(json!({
             "chargeLevel": read_first(&["/sys/class/power_supply/battery/capacity"]),
-            "chargeFull": read_first(&["/sys/class/power_supply/bms/charge_full"]),
-            "chargeFullDesign": read_first(&["/sys/class/power_supply/bms/charge_full_design"]),
+            "chargeFull": read_first(&["/sys/class/power_supply/bms/charge_full", "/sys/class/power_supply/battery/charge_full"]),
+            "chargeFullDesign": read_first(&["/sys/class/power_supply/bms/charge_full_design", "/sys/class/power_supply/battery/charge_full_design"]),
             "cycleCount": read_first(&["/sys/class/power_supply/battery/cycle_count", "/sys/class/power_supply/bms/cycle_count"]),
             "voltageNow": read_first(&["/sys/class/power_supply/battery/voltage_now"]),
             "currentNow": read_first(&["/sys/class/power_supply/battery/current_now"]),

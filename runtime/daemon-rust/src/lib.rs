@@ -4022,6 +4022,26 @@ fn record_successful_command(cmd: &str) -> Result<(), String> {
         return mutate_persisted_state(|state| state.bypass_threshold = value);
     }
 
+    if let Some(arg) = cmd.strip_prefix("SET charging.limit ") {
+        let value = match arg.trim() {
+            "1" => 1,
+            "0" => 0,
+            _ => return Err("charging limit persistence state invalid".into()),
+        };
+        return mutate_persisted_state(|state| state.charge_limit = value);
+    }
+
+    if let Some(arg) = cmd.strip_prefix("SET charging.limit_threshold ") {
+        let value = arg
+            .trim()
+            .parse::<i32>()
+            .map_err(|_| "invalid charge limit")?;
+        if !charge_limit::valid_limit(value) {
+            return Err("invalid charge limit".into());
+        }
+        return mutate_persisted_state(|state| state.charge_limit_threshold = value);
+    }
+
     if let Some(rest) = cmd.strip_prefix("SET cpu.gov ") {
         let mut parts = rest.split_whitespace();
         let policy = parts
@@ -5070,6 +5090,10 @@ fn maintenance_loop() {
         .checked_sub(Duration::from_secs(65))
         .unwrap_or_else(Instant::now);
 
+    let mut last_charge_limit = Instant::now()
+        .checked_sub(Duration::from_secs(5))
+        .unwrap_or_else(Instant::now);
+
     let mut last_display_refresh = Instant::now()
         .checked_sub(Duration::from_secs(12))
         .unwrap_or_else(Instant::now);
@@ -5087,6 +5111,14 @@ fn maintenance_loop() {
         if last_guard.elapsed() >= Duration::from_millis(500) {
             reassert_persisted_governors();
             last_guard = Instant::now();
+        }
+
+        if last_charge_limit.elapsed() >= Duration::from_secs(2) {
+            // Capacity steps do not raise power-supply uevents on every
+            // kernel; this poll is what guarantees the release-below-limit
+            // contract regardless of vendor event behavior.
+            maintain_charge_limit();
+            last_charge_limit = Instant::now();
         }
 
         if last_display_refresh.elapsed() >= Duration::from_secs(10) {
