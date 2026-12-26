@@ -452,7 +452,7 @@ class _PerAppControlsScreenState extends State<PerAppControlsScreen> {
                   Expanded(
                     child: Text(
                       _state?['serviceEnabled'] == false
-                          ? 'Rodin Essential is disabled. No app profile is applied.'
+                          ? 'Malachite Essential is disabled. No app profile is applied.'
                           : owner != null
                           ? 'Active app: $owner'
                           : 'Your global controls are active.',
@@ -942,7 +942,7 @@ class _PerAppEditorState extends State<_PerAppEditor> {
           subtitle: widget.active
               ? 'Profile active · daemon-controlled'
               : !widget.serviceEnabled
-              ? 'Rodin Essential is disabled'
+              ? 'Malachite Essential is disabled'
               : !widget.overridesEnabled
               ? 'Saved only · per-app overrides are off'
               : _draft['enabled'] != true

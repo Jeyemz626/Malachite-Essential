@@ -11,6 +11,19 @@ fn surface(args: &[&str]) -> Option<String> {
         .then(|| String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
+fn layer_name(line: &str) -> &str {
+    let inner = line
+        .strip_prefix("RequestedLayerState{")
+        .and_then(|s| s.strip_suffix('}'))
+        .unwrap_or(line);
+    for marker in [" parentId=", " relativeParentId=", " z="] {
+        if let Some(pos) = inner.find(marker) {
+            return inner[..pos].trim();
+        }
+    }
+    inner.trim()
+}
+
 fn layer<'a>(list: &'a str, package: &str) -> Option<&'a str> {
     let belongs = |line: &str| {
         line.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '.'))
@@ -18,6 +31,7 @@ fn layer<'a>(list: &'a str, package: &str) -> Option<&'a str> {
     };
     let candidates: Vec<_> = list
         .lines()
+        .map(layer_name)
         .filter(|s| {
             belongs(s)
                 && !s.contains("ActivityRecord")

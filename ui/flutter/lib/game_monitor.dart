@@ -437,7 +437,7 @@ class _GameMonitorScreenState extends State<GameMonitorScreen>
               const _HubControlDivider(),
               _HubControlRow(
                 title: 'Overlay access',
-                subtitle: 'Enable Rodin Game Monitor in Accessibility',
+                subtitle: 'Enable Game Monitor in Accessibility',
                 icon: Icons.layers_outlined,
                 accent: colors.secondary,
                 onTap: () {

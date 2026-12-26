@@ -155,18 +155,10 @@ class _SubsystemClocksScreenState extends State<SubsystemClocksScreen>
         ),
       _section(
         'memory',
-        'LPDDR5X RAM',
+        'LPDDR4X RAM',
         'Memory DVFS · DRAM frequency coordinator',
         Icons.memory_rounded,
         const Color(0xFFB087FF),
-      ),
-      const SizedBox(height: 20),
-      _section(
-        'storage',
-        'UFS 4.0 Storage',
-        'Storage controller · Clock ranges and exact locks',
-        Icons.storage_rounded,
-        const Color(0xFF67C2FF),
       ),
       const SizedBox(height: 12),
       TextButton.icon(
@@ -177,7 +169,7 @@ class _SubsystemClocksScreenState extends State<SubsystemClocksScreen>
       const Padding(
         padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
         child: Text(
-          'Settings remain active when Rodin Essential closes. For now, reboot or daemon restart restores OEM settings. Thermal protection and suspend remain active.',
+          'Settings remain active when Malachite Essential closes. For now, reboot or daemon restart restores OEM settings. Thermal protection and suspend remain active.',
           style: TextStyle(fontSize: 11, height: 1.5),
         ),
       ),

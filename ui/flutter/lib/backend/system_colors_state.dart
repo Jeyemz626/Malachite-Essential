@@ -135,7 +135,7 @@ final class RodinSystemColorsState {
       'The backend returned an incomplete palette. Update the app and '
           'backend together.',
     _ =>
-      'The system service could not be reached. Connect the updated Rodin '
+      'The system service could not be reached. Connect the updated app '
           'backend, then refresh.',
   };
 }

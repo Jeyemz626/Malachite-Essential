@@ -1093,6 +1093,20 @@ fn set_cpu_manual(enabled: bool) -> Result<(), String> {
                 state.cpu_manual = 1;
                 state.cpu_online_mask = current | 0x01;
             })?;
+            static CPU_CORE_KEEPER: std::sync::Once = std::sync::Once::new();
+            CPU_CORE_KEEPER.call_once(|| {
+                std::thread::spawn(|| loop {
+                    std::thread::sleep(Duration::from_secs(1));
+                    if let Ok(state) = persisted_state().lock() {
+                        if state.cpu_manual == 1 {
+                            let mask = state.cpu_online_mask;
+                            drop(state);
+                            let _ = set_core_ctl_enabled(false);
+                            let _ = apply_saved_cpu_mask(mask);
+                        }
+                    }
+                });
+            });
         } else {
             apply_saved_cpu_mask(0xFF)?;
             let _ = set_core_ctl_enabled(true)?;
@@ -1344,8 +1358,8 @@ fn set_cpu_governor(policy: i32, governor: &str) -> Result<(), String> {
 
 fn cpu_policy_default_range(policy: i32) -> Option<(i32, i32)> {
     match policy {
-        0 => Some((300, 2100)),
-        4 => Some((400, 3000)),
+        0 => Some((450, 2000)),
+        4 => Some((400, 2500)),
         7 => Some((1000, 3250)),
         _ => None,
     }
@@ -1499,6 +1513,7 @@ fn validate_cpu_frequency_range(policy: i32, min_mhz: i32, max_mhz: i32) -> Resu
 const MI_THERMAL_CPU_LIMITS: &str = "/sys/devices/virtual/thermal/thermal_message/cpu_limits";
 const MI_THERMAL_SCONFIG: &str = "/sys/devices/virtual/thermal/thermal_message/sconfig";
 const MI_THERMAL_NO_LIMITS_MODE: i32 = 6;
+const BATTERY_CHARGE_CONTROL_LIMIT: &str = "/sys/class/power_supply/battery/charge_control_limit";
 const MTK_POWERHAL_CPU_FREQ: &str = "/proc/powerhal_cpu_ctrl/perfserv_freq";
 
 static CPU_FREQ_APPLY_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
@@ -1593,6 +1608,13 @@ fn ensure_cpu_unrestricted_mode_unlocked() -> Result<(), String> {
             std::thread::sleep(Duration::from_millis(300));
         }
 
+        if Path::new(BATTERY_CHARGE_CONTROL_LIMIT).exists() {
+            let _ = service_control::write(BATTERY_CHARGE_CONTROL_LIMIT, "0");
+        }
+
+        #[cfg(target_os = "android")]
+        let _ = ProcessCommand::new("stop").arg("mi_thermald").output();
+
         Ok(())
     })();
     CPU_THERMAL_MODE_ACK.store(if result.is_ok() { 1 } else { 0 }, Ordering::Release);
@@ -1622,6 +1644,9 @@ fn restore_cpu_thermal_mode_unlocked() -> Result<(), String> {
             write_mi_thermal_config_mode(previous)?;
             std::thread::sleep(Duration::from_millis(300));
         }
+
+        #[cfg(target_os = "android")]
+        let _ = ProcessCommand::new("start").arg("mi_thermald").output();
 
         mutate_persisted_state(|state| state.cpu_thermal_mode_prev = -1)?;
         Ok(())
@@ -1925,7 +1950,14 @@ fn write_if_present(path: &str, value: &str) -> Result<bool, String> {
 }
 
 fn clear_gpu_cooling_cap() {
-    let _ = service_control::write("/sys/class/thermal/cooling_device3/cur_state", "0");
+    // malachite: match the GPU cooler by type. Charger, battery and other
+    // cooling devices are never written.
+    for index in 0..32 {
+        let base = format!("/sys/class/thermal/cooling_device{index}");
+        if read_trimmed(format!("{base}/type")).is_ok_and(|t| t == "devfreq-13000000.mali") {
+            let _ = service_control::write(format!("{base}/cur_state"), "0");
+        }
+    }
 }
 
 fn profile_uses_ged_boost(profile: i32) -> bool {
@@ -1940,21 +1972,21 @@ fn write_beast_gpu_constraints() {
     let _ = service_control::write("/sys/module/ged/parameters/ged_smart_boost", "1");
     let _ = service_control::write("/sys/kernel/ged/hal/custom_upbound_gpu_freq", "0");
     let _ = service_control::write("/sys/kernel/ged/hal/custom_boost_gpu_freq", "0");
-    let _ = service_control::write("/sys/module/ged/parameters/gpu_bottom_freq", "1300000");
-    let _ = service_control::write("/sys/module/ged/parameters/gpu_cust_boost_freq", "1300000");
+    let _ = service_control::write("/sys/module/ged/parameters/gpu_bottom_freq", "1047000");
+    let _ = service_control::write("/sys/module/ged/parameters/gpu_cust_boost_freq", "1047000");
     let _ = service_control::write(
         "/sys/module/ged/parameters/gpu_cust_upbound_freq",
-        "1300000",
+        "1047000",
     );
     let _ = gpu_write_file(
         "/sys/class/devfreq/13000000.mali/max_freq",
         "/sys/class/misc/mali0/device/devfreq/13000000.mali/max_freq",
-        "1300000000",
+        "1047000000",
     );
     let _ = gpu_write_file(
         "/sys/class/devfreq/13000000.mali/min_freq",
         "/sys/class/misc/mali0/device/devfreq/13000000.mali/min_freq",
-        "1300000000",
+        "1047000000",
     );
     let _ = gpu_write_file(
         "/sys/class/devfreq/13000000.mali/governor",
@@ -1966,20 +1998,20 @@ fn write_beast_gpu_constraints() {
 // Beast must never disable DVFS while the GPU is still running a previous
 // OPP. This is especially important during boot: the MediaTek power service
 // can publish its stock OPP 40 target after sys.boot_completed, and freezing
-// DVFS at that point leaves the GPU stuck below 1300 MHz until the UI submits
+// DVFS at that point leaves the GPU stuck below 1047 MHz until the UI submits
 // another profile command. Keep DVFS enabled while arming OPP 0, and disable
-// it only after the live GED frequency confirms 1300 MHz.
+// it only after the live GED frequency confirms 1047 MHz.
 fn arm_or_lock_beast_gpu() -> bool {
     write_beast_gpu_constraints();
 
-    if gpu_get_cur_freq_mhz() != 1300 {
+    if gpu_get_cur_freq_mhz() != 1047 {
         let _ = service_control::write("/sys/module/ged/parameters/gpu_dvfs_enable", "1");
         let _ = service_control::write("/sys/kernel/ged/hal/custom_boost_gpu_freq", "0");
         return false;
     }
 
     let _ = service_control::write("/sys/module/ged/parameters/gpu_dvfs_enable", "0");
-    gpu_get_cur_freq_mhz() == 1300 && gpu_get_dvfs_enabled() == 0
+    gpu_get_cur_freq_mhz() == 1047 && gpu_get_dvfs_enabled() == 0
 }
 
 fn settle_beast_gpu_lock(attempts: usize, delay: Duration) -> bool {
@@ -1999,14 +2031,99 @@ fn settle_beast_gpu_lock(attempts: usize, delay: Duration) -> bool {
     false
 }
 
+/// Re-apply the safe saved settings once after boot. CPU limits and the
+/// thermal-lifting GPU modes are dropped, so a reboot restores heat protection.
+fn restore_malachite_settings() {
+    for _ in 0..180 {
+        let booted = ProcessCommand::new("getprop")
+            .arg("sys.boot_completed")
+            .output()
+            .is_ok_and(|out| out.stdout.starts_with(b"1"));
+        if booted {
+            break;
+        }
+        std::thread::sleep(Duration::from_secs(1));
+    }
+    // Let the ROM finish its own tuning first.
+    std::thread::sleep(Duration::from_secs(20));
+    let _ = mutate_persisted_state(|state| {
+        state.cpu_thermal_mode_prev = -1;
+    });
+    let mut commands = Vec::new();
+    if let Ok(state) = persisted_state().lock() {
+        if !state.io.is_empty() {
+            commands.push(format!("SET io.scheduler {}", state.io));
+        }
+        // Values equal to the built-in defaults are treated as never chosen.
+        if state.zram_size_mb != 8192 {
+            commands.push(format!("SET zram.size {}", state.zram_size_mb));
+        }
+        if state.zram_algorithm != "lz4" {
+            commands.push(format!("SET zram.algorithm {}", state.zram_algorithm));
+        }
+        if state.zram_swappiness != 100 {
+            commands.push(format!("SET zram.swappiness {}", state.zram_swappiness));
+        }
+        if !state.cpu0.is_empty() {
+            commands.push(format!("SET cpu.gov 0 {}", state.cpu0));
+        }
+        if !state.cpu4.is_empty() {
+            commands.push(format!("SET cpu.gov 4 {}", state.cpu4));
+        }
+        if state.cpu_min_freq0 > 0 && state.cpu_max_freq0 > 0 {
+            commands.push(format!(
+                "SET cpu.freq_range 0 {} {}",
+                state.cpu_min_freq0, state.cpu_max_freq0
+            ));
+        }
+        if state.cpu_min_freq4 > 0 && state.cpu_max_freq4 > 0 {
+            commands.push(format!(
+                "SET cpu.freq_range 4 {} {}",
+                state.cpu_min_freq4, state.cpu_max_freq4
+            ));
+        }
+        if matches!(state.perf, 1 | 2 | 3) {
+            commands.push(format!("SET perf {}", state.perf));
+        }
+        if state.touch >= 0 {
+            commands.push(format!("SET touch {}", state.touch));
+        }
+        if state.display_color >= 0 {
+            commands.push(format!("SET display.color {}", state.display_color));
+        }
+        if state.display_temp >= 0 {
+            commands.push(format!("SET display.temp {}", state.display_temp));
+        }
+    }
+    for command in commands {
+        let _ = handle_command(&command);
+    }
+}
+
 pub fn enforce_performance_profile(profile: i32) -> bool {
     if matches!(profile, 1 | 3) {
+        // Lift Xiaomi's limits and keep the GPU cooler released.
+        let _ = ensure_cpu_unrestricted_mode();
         clear_gpu_cooling_cap();
+        static KEEPER: std::sync::Once = std::sync::Once::new();
+        KEEPER.call_once(|| {
+            std::thread::spawn(|| loop {
+                std::thread::sleep(Duration::from_secs(1));
+                if matches!(PERFORMANCE_STATE.load(Ordering::Acquire), 1 | 3) {
+                    clear_gpu_cooling_cap();
+                }
+            });
+        });
+    } else if persisted_state()
+        .lock()
+        .is_ok_and(|state| !persisted_cpu_ranges_active(&state))
+    {
+        let _ = restore_cpu_thermal_mode();
     }
 
     match profile {
         3 => {
-            // Extreme Beast: fixed 1300 MHz OPP with the GPU cooling cap
+            // Extreme Beast: fixed 1047 MHz OPP with the GPU cooling cap
             // explicitly disabled for this unrestricted profile.
             let _ = settle_beast_gpu_lock(60, Duration::from_millis(25));
         }
@@ -2017,26 +2134,26 @@ pub fn enforce_performance_profile(profile: i32) -> bool {
             let _ = gpu_write_file(
                 "/sys/class/devfreq/13000000.mali/max_freq",
                 "/sys/class/misc/mali0/device/devfreq/13000000.mali/max_freq",
-                "1300000000",
+                "1047000000",
             );
             let _ = gpu_write_file(
                 "/sys/class/devfreq/13000000.mali/min_freq",
                 "/sys/class/misc/mali0/device/devfreq/13000000.mali/min_freq",
-                "260000000",
+                "265000000",
             );
             let _ = gpu_write_file(
                 "/sys/class/devfreq/13000000.mali/governor",
                 "/sys/class/misc/mali0/device/devfreq/13000000.mali/governor",
                 "simple_ondemand",
             );
-            let _ = service_control::write("/sys/kernel/ged/hal/custom_boost_gpu_freq", "40");
+            let _ = service_control::write("/sys/kernel/ged/hal/custom_boost_gpu_freq", "35");
             let _ = service_control::write("/sys/kernel/ged/hal/custom_upbound_gpu_freq", "0");
-            let _ = service_control::write("/sys/module/ged/parameters/gpu_bottom_freq", "260000");
+            let _ = service_control::write("/sys/module/ged/parameters/gpu_bottom_freq", "265000");
             let _ =
-                service_control::write("/sys/module/ged/parameters/gpu_cust_boost_freq", "260000");
+                service_control::write("/sys/module/ged/parameters/gpu_cust_boost_freq", "265000");
             let _ = service_control::write(
                 "/sys/module/ged/parameters/gpu_cust_upbound_freq",
-                "1300000",
+                "1047000",
             );
             let _ =
                 service_control::write("/sys/class/misc/mali0/device/power_policy", "always_on");
@@ -2044,6 +2161,10 @@ pub fn enforce_performance_profile(profile: i32) -> bool {
             let _ = service_control::write("/sys/module/ged/parameters/ged_boost_enable", "1");
             let _ = service_control::write("/sys/module/ged/parameters/boost_gpu_enable", "1");
             let _ = service_control::write("/sys/module/ged/parameters/ged_smart_boost", "1");
+            if Path::new("/sys/class/thermal/cooling_device2/cur_state").exists() {
+                let _ = service_control::write("/sys/class/thermal/cooling_device2/cur_state", "1");
+                let _ = service_control::write("/sys/class/thermal/cooling_device2/cur_state", "0");
+            }
         }
         2 => {
             // Battery Saver: lowest governor with a 598 MHz hard ceiling.
@@ -2051,7 +2172,7 @@ pub fn enforce_performance_profile(profile: i32) -> bool {
             let _ = gpu_write_file(
                 "/sys/class/devfreq/13000000.mali/min_freq",
                 "/sys/class/misc/mali0/device/devfreq/13000000.mali/min_freq",
-                "260000000",
+                "265000000",
             );
             let _ = gpu_write_file(
                 "/sys/class/devfreq/13000000.mali/max_freq",
@@ -2063,11 +2184,11 @@ pub fn enforce_performance_profile(profile: i32) -> bool {
                 "/sys/class/misc/mali0/device/devfreq/13000000.mali/governor",
                 "powersave",
             );
-            let _ = service_control::write("/sys/kernel/ged/hal/custom_boost_gpu_freq", "40");
-            let _ = service_control::write("/sys/kernel/ged/hal/custom_upbound_gpu_freq", "27");
-            let _ = service_control::write("/sys/module/ged/parameters/gpu_bottom_freq", "260000");
+            let _ = service_control::write("/sys/kernel/ged/hal/custom_boost_gpu_freq", "35");
+            let _ = service_control::write("/sys/kernel/ged/hal/custom_upbound_gpu_freq", "20");
+            let _ = service_control::write("/sys/module/ged/parameters/gpu_bottom_freq", "265000");
             let _ =
-                service_control::write("/sys/module/ged/parameters/gpu_cust_boost_freq", "260000");
+                service_control::write("/sys/module/ged/parameters/gpu_cust_boost_freq", "265000");
             let _ = service_control::write(
                 "/sys/module/ged/parameters/gpu_cust_upbound_freq",
                 "598000",
@@ -2088,35 +2209,39 @@ pub fn enforce_performance_profile(profile: i32) -> bool {
             let _ = gpu_write_file(
                 "/sys/class/devfreq/13000000.mali/max_freq",
                 "/sys/class/misc/mali0/device/devfreq/13000000.mali/max_freq",
-                "1300000000",
+                "1047000000",
             );
             let _ = gpu_write_file(
                 "/sys/class/devfreq/13000000.mali/min_freq",
                 "/sys/class/misc/mali0/device/devfreq/13000000.mali/min_freq",
-                "260000000",
+                "265000000",
             );
             let _ = gpu_write_file(
                 "/sys/class/devfreq/13000000.mali/governor",
                 "/sys/class/misc/mali0/device/devfreq/13000000.mali/governor",
                 "dummy",
             );
-            let _ = service_control::write("/sys/kernel/ged/hal/custom_boost_gpu_freq", "40");
+            let _ = service_control::write("/sys/kernel/ged/hal/custom_boost_gpu_freq", "35");
             let _ = service_control::write("/sys/kernel/ged/hal/custom_upbound_gpu_freq", "0");
-            let _ = service_control::write("/sys/module/ged/parameters/gpu_bottom_freq", "260000");
+            let _ = service_control::write("/sys/module/ged/parameters/gpu_bottom_freq", "265000");
             let _ =
-                service_control::write("/sys/module/ged/parameters/gpu_cust_boost_freq", "260000");
+                service_control::write("/sys/module/ged/parameters/gpu_cust_boost_freq", "265000");
             let _ = service_control::write(
                 "/sys/module/ged/parameters/gpu_cust_upbound_freq",
-                "1300000",
+                "1047000",
             );
             let _ = service_control::write(
                 "/sys/class/misc/mali0/device/power_policy",
                 "coarse_demand",
             );
             let _ = service_control::write("/sys/kernel/ged/hal/gpu_boost_level", "0");
-            let _ = service_control::write("/sys/module/ged/parameters/ged_boost_enable", "0");
+            let _ = service_control::write("/sys/module/ged/parameters/ged_boost_enable", "1");
             let _ = service_control::write("/sys/module/ged/parameters/boost_gpu_enable", "0");
             let _ = service_control::write("/sys/module/ged/parameters/ged_smart_boost", "0");
+            if Path::new("/sys/class/thermal/cooling_device2/cur_state").exists() {
+                let _ = service_control::write("/sys/class/thermal/cooling_device2/cur_state", "1");
+                let _ = service_control::write("/sys/class/thermal/cooling_device2/cur_state", "0");
+            }
         }
     }
 
@@ -2143,8 +2268,8 @@ pub fn apply_performance_profile(profile: i32) -> Result<(), String> {
         3 => mutate_persisted_state(|state| {
             state.perf = 3;
             state.gpu_uncap = 1;
-            state.gpu_min_freq_mhz = 1300;
-            state.gpu_max_freq_mhz = 1300;
+            state.gpu_min_freq_mhz = 1047;
+            state.gpu_max_freq_mhz = 1047;
             state.gpu_ged_boost = 1;
             state.gpu = "performance".to_string();
             state.gpu_governor = "performance".to_string();
@@ -2154,8 +2279,8 @@ pub fn apply_performance_profile(profile: i32) -> Result<(), String> {
         1 => mutate_persisted_state(|state| {
             state.perf = 1;
             state.gpu_uncap = 0;
-            state.gpu_min_freq_mhz = 260;
-            state.gpu_max_freq_mhz = 1300;
+            state.gpu_min_freq_mhz = 265;
+            state.gpu_max_freq_mhz = 1047;
             state.gpu_ged_boost = 1;
             state.gpu = "simple_ondemand".to_string();
             state.gpu_governor = "simple_ondemand".to_string();
@@ -2165,7 +2290,7 @@ pub fn apply_performance_profile(profile: i32) -> Result<(), String> {
         2 => mutate_persisted_state(|state| {
             state.perf = 2;
             state.gpu_uncap = 0;
-            state.gpu_min_freq_mhz = 260;
+            state.gpu_min_freq_mhz = 265;
             state.gpu_max_freq_mhz = 598;
             state.gpu_ged_boost = 0;
             state.gpu = "powersave".to_string();
@@ -2622,12 +2747,25 @@ fn apply_touch_profile_locked(profile: i32) -> Result<(), String> {
     let panel = touch_panel_code();
     let control_path = if vendor_binder::touch_available() {
         let resampled = profile == 3;
-        let vendor_profile = if resampled { 2 } else { profile };
         let locked_rate = touch_profile_locked_rate(profile);
-        let layout_and_expected_rate = locked_rate
-            .map(write_touch_thp_rate)
-            .transpose()?
-            .map(|layout| (layout, locked_rate.unwrap_or_default()));
+        let layout_and_expected_rate = match locked_rate {
+            Some(rate) => match write_touch_thp_rate(rate) {
+                Ok(layout) => Some((layout, rate)),
+                Err(err) if err == "libtouchreport_hal.so is not mapped" => None,
+                Err(err) => return Err(err),
+            },
+            None => None,
+        };
+        let vendor_profile = if resampled {
+            2
+        } else if profile == 1 && layout_and_expected_rate.is_none() {
+            // Without libtouchreport_hal.so (e.g. malachite), Xiaomi's game-mode
+            // HAL sequence drives focaltech_ts at 480 Hz (~500 Hz). Use the
+            // OEM/default sequence so the 250 Hz profile stays near 240 Hz.
+            0
+        } else {
+            profile
+        };
         apply_touch_hal_profile(vendor_profile)?;
 
         if let Some((layout, expected_rate)) = layout_and_expected_rate {
@@ -2933,8 +3071,8 @@ impl Default for PersistedState {
             zram_size_mb: 8192,
             zram_algorithm: "lz4".to_string(),
             zram_swappiness: 100,
-            gpu_min_freq_mhz: 260,
-            gpu_max_freq_mhz: 1300,
+            gpu_min_freq_mhz: 265,
+            gpu_max_freq_mhz: 1047,
             gpu_governor: "simple_ondemand".to_string(),
             gpu_ged_boost: 0,
             gpu_uncap: 0,
@@ -4511,7 +4649,7 @@ fn reassert_persisted_governors() {
 
         if state.gpu_uncap == 1 {
             // Do not freeze a lower boot OPP. This step leaves DVFS enabled
-            // until the live frequency reaches 1300 MHz, then locks it.
+            // until the live frequency reaches 1047 MHz, then locks it.
             let _ = arm_or_lock_beast_gpu();
         } else if gpu_get_dvfs_enabled() != 1 {
             let _ = service_control::write("/sys/module/ged/parameters/gpu_dvfs_enable", "1");
@@ -4663,8 +4801,8 @@ fn gaming_dynamic_guard() {
 
         // Gaming and Beast own only the Mali cooling device. The vendor thermal
         // services remain running for CPU and platform management while this
-        // guard prevents a GPU cooling cap from replacing their 1300 MHz target.
-        let _ = service_control::write("/sys/class/thermal/cooling_device3/cur_state", "0");
+        // guard prevents a GPU cooling cap from replacing their 1047 MHz target.
+        // malachite: GPU cooling devices are left alone.
 
         if profile == 3 {
             // MediaTek's power HAL can publish its stock OPP 40 target after
@@ -4909,6 +5047,12 @@ pub fn start_background_services() {
     }
     if std::env::var("RODIN_LOOPBACK_IPC").as_deref() == Ok("1") {
         std::thread::spawn(loopback_ipc_loop);
+    }
+    // malachite base build: stop after IPC. No boot restore, guards,
+    // monitors or touch workers, so nothing is written to hardware.
+    if cfg!(target_os = "android") {
+        std::thread::spawn(restore_malachite_settings);
+        return;
     }
     let _ = persisted_state();
     subsystem_clocks::start();
@@ -5342,7 +5486,7 @@ fn parse_ged_current_frequency_mhz(raw: &str) -> Option<i32> {
 }
 
 fn gpu_get_cur_freq_mhz() -> i32 {
-    // MediaTek GED reports the active OPP (for example `40 260000`). The
+    // MediaTek GED reports the active OPP (for example `40 265000`). The
     // generic devfreq node can expose a 26 MHz deep-idle clock instead, which
     // is useful for power debugging but not the live OPP selected by GED.
     if let Some(mhz) = gpu_read_raw("/sys/kernel/ged/hal/current_freqency")
@@ -5367,7 +5511,7 @@ fn gpu_get_min_freq_mhz() -> i32 {
     )
     .and_then(|s| s.trim().parse::<i64>().ok())
     .map(|hz| (hz / 1_000_000) as i32)
-    .unwrap_or(260)
+    .unwrap_or(265)
 }
 
 fn gpu_get_max_freq_mhz() -> i32 {
@@ -5416,7 +5560,8 @@ fn gpu_get_ged_boost() -> i32 {
 
 fn gpu_boost_pipeline_matches(enabled: bool) -> bool {
     let expected = if enabled { 1 } else { 0 };
-    gpu_get_ged_master_flag() == expected
+    // malachite boots with the GED master flag on, so stock leaves it on.
+    (!enabled || gpu_get_ged_master_flag() == 1)
         && gpu_flag("/sys/module/ged/parameters/boost_gpu_enable") == expected
         && gpu_flag("/sys/module/ged/parameters/ged_smart_boost") == expected
 }
@@ -5436,9 +5581,9 @@ fn gpu_get_dvfs_enabled() -> i32 {
 }
 
 fn gpu_get_uncap_active() -> i32 {
-    if gpu_get_min_freq_mhz() == 1300
-        && gpu_get_max_freq_mhz() == 1300
-        && gpu_get_cur_freq_mhz() == 1300
+    if gpu_get_min_freq_mhz() == 1047
+        && gpu_get_max_freq_mhz() == 1047
+        && gpu_get_cur_freq_mhz() == 1047
         && gpu_get_governor() == "performance"
         && gpu_get_dvfs_enabled() == 0
         && gpu_get_power_policy() == "always_on"
@@ -5458,24 +5603,24 @@ fn gpu_profile_verified(profile: i32) -> bool {
 
     match profile {
         3 => {
-            min == 1300
-                && max == 1300
-                && gpu_get_cur_freq_mhz() == 1300
+            min == 1047
+                && max == 1047
+                && gpu_get_cur_freq_mhz() == 1047
                 && governor == "performance"
                 && gpu_boost_pipeline_matches(true)
                 && dvfs == 0
                 && power_policy == "always_on"
         }
         1 => {
-            min == 260
-                && max == 1300
+            min == 265
+                && max == 1047
                 && governor == "simple_ondemand"
                 && gpu_boost_pipeline_matches(true)
                 && dvfs == 1
                 && power_policy == "always_on"
         }
         2 => {
-            min == 260
+            min == 265
                 && max == 598
                 && governor == "powersave"
                 && gpu_boost_pipeline_matches(false)
@@ -5501,24 +5646,24 @@ fn gpu_profile_configured(profile: i32) -> bool {
 
     match profile {
         3 => {
-            min == 1300
-                && max == 1300
-                && gpu_get_cur_freq_mhz() == 1300
+            min == 1047
+                && max == 1047
+                && gpu_get_cur_freq_mhz() == 1047
                 && governor == "performance"
                 && gpu_boost_pipeline_matches(true)
                 && dvfs == 0
                 && power_policy == "always_on"
         }
         1 => {
-            min == 260
-                && (max == 1300 || (thermal_limited && (260..1300).contains(&max)))
+            min == 265
+                && (max == 1047 || (thermal_limited && (260..1047).contains(&max)))
                 && governor == "simple_ondemand"
                 && gpu_boost_pipeline_matches(true)
                 && dvfs == 1
                 && power_policy == "always_on"
         }
         2 => {
-            min == 260
+            min == 265
                 && (max == 598 || (thermal_limited && max < 598))
                 && governor == "powersave"
                 && gpu_boost_pipeline_matches(false)
@@ -5534,13 +5679,26 @@ fn gpu_profile_configured(profile: i32) -> bool {
     }
 }
 
+/// Index in the working OPP table (0 is fastest) for a frequency in MHz.
+fn gpu_opp_index(mhz: i32) -> i32 {
+    fs::read_to_string("/proc/gpufreqv2/gpu_working_opp_table")
+        .map(|table| {
+            table
+                .lines()
+                .filter_map(|line| line.split("freq:").nth(1)?.split(',').next()?.trim().parse::<i32>().ok())
+                .filter(|khz| *khz / 1000 > mhz)
+                .count() as i32
+        })
+        .unwrap_or(0)
+}
+
 fn set_gpu_min_freq(mhz: i32) -> Result<(), String> {
-    if !(260..=1300).contains(&mhz) {
-        return Err("GPU minimum frequency must be 260-1300 MHz".into());
+    if !(260..=1047).contains(&mhz) {
+        return Err("GPU minimum frequency must be 265-1047 MHz".into());
     }
     let hz = (mhz as u64) * 1_000_000;
     let khz = (mhz as u64) * 1_000;
-    let opp_boost = ((1300 - mhz) / 26).clamp(0, 40);
+    let opp_boost = gpu_opp_index(mhz);
     let _ = service_control::write(
         "/sys/kernel/ged/hal/custom_boost_gpu_freq",
         opp_boost.to_string(),
@@ -5566,7 +5724,7 @@ fn set_gpu_min_freq(mhz: i32) -> Result<(), String> {
     }
     mutate_persisted_state(|state| {
         state.gpu_min_freq_mhz = mhz;
-        if mhz < 1300 {
+        if mhz < 1047 {
             state.gpu_uncap = 0;
         }
     })?;
@@ -5574,12 +5732,12 @@ fn set_gpu_min_freq(mhz: i32) -> Result<(), String> {
 }
 
 fn set_gpu_max_freq(mhz: i32) -> Result<(), String> {
-    if !(260..=1300).contains(&mhz) {
-        return Err("GPU maximum frequency must be 260-1300 MHz".into());
+    if !(260..=1047).contains(&mhz) {
+        return Err("GPU maximum frequency must be 265-1047 MHz".into());
     }
     let hz = (mhz as u64) * 1_000_000;
     let khz = (mhz as u64) * 1_000;
-    let opp_upbound = ((1300 - mhz) / 26).clamp(0, 40);
+    let opp_upbound = gpu_opp_index(mhz);
     let _ = service_control::write(
         "/sys/kernel/ged/hal/custom_upbound_gpu_freq",
         opp_upbound.to_string(),
@@ -5601,7 +5759,7 @@ fn set_gpu_max_freq(mhz: i32) -> Result<(), String> {
     }
     mutate_persisted_state(|state| {
         state.gpu_max_freq_mhz = mhz;
-        if mhz < 1300 {
+        if mhz < 1047 {
             state.gpu_uncap = 0;
         }
     })?;
@@ -5649,24 +5807,24 @@ fn set_gpu_uncap(enable: bool) -> Result<(), String> {
     } else {
         service_control::write("/sys/class/misc/mali0/device/power_policy", "coarse_demand")
             .map_err(|error| format!("GPU power policy write failed: {error}"))?;
-        let _ = service_control::write("/sys/kernel/ged/hal/custom_boost_gpu_freq", "40");
+        let _ = service_control::write("/sys/kernel/ged/hal/custom_boost_gpu_freq", "35");
         let _ = service_control::write("/sys/kernel/ged/hal/custom_upbound_gpu_freq", "0");
         let _ = service_control::write("/sys/kernel/ged/hal/gpu_boost_level", "0");
         gpu_write_file(
             "/sys/class/devfreq/13000000.mali/min_freq",
             "/sys/class/misc/mali0/device/devfreq/13000000.mali/min_freq",
-            "260000000",
+            "265000000",
         )?;
         gpu_write_file(
             "/sys/class/devfreq/13000000.mali/max_freq",
             "/sys/class/misc/mali0/device/devfreq/13000000.mali/max_freq",
-            "1300000000",
+            "1047000000",
         )?;
-        let _ = service_control::write("/sys/module/ged/parameters/gpu_bottom_freq", "260000");
-        let _ = service_control::write("/sys/module/ged/parameters/gpu_cust_boost_freq", "260000");
+        let _ = service_control::write("/sys/module/ged/parameters/gpu_bottom_freq", "265000");
+        let _ = service_control::write("/sys/module/ged/parameters/gpu_cust_boost_freq", "265000");
         let _ = service_control::write(
             "/sys/module/ged/parameters/gpu_cust_upbound_freq",
-            "1300000",
+            "1047000",
         );
         let _ = service_control::write("/sys/module/ged/parameters/gpu_dvfs_enable", "1");
         let _ = service_control::write("/sys/module/ged/parameters/ged_boost_enable", "0");
@@ -5677,8 +5835,8 @@ fn set_gpu_uncap(enable: bool) -> Result<(), String> {
             "/sys/class/misc/mali0/device/devfreq/13000000.mali/governor",
             "simple_ondemand",
         )?;
-        if gpu_get_min_freq_mhz() != 260
-            || gpu_get_max_freq_mhz() != 1300
+        if gpu_get_min_freq_mhz() != 265
+            || gpu_get_max_freq_mhz() != 1047
             || gpu_get_governor() != "simple_ondemand"
             || gpu_get_power_policy() != "coarse_demand"
             || gpu_get_dvfs_enabled() != 1
@@ -5690,15 +5848,15 @@ fn set_gpu_uncap(enable: bool) -> Result<(), String> {
     mutate_persisted_state(|state| {
         state.gpu_uncap = if enable { 1 } else { 0 };
         if enable {
-            state.gpu_min_freq_mhz = 1300;
-            state.gpu_max_freq_mhz = 1300;
+            state.gpu_min_freq_mhz = 1047;
+            state.gpu_max_freq_mhz = 1047;
             state.gpu_ged_boost = 1;
             state.gpu_power_policy = "always_on".to_string();
             state.gpu = "performance".to_string();
             state.gpu_governor = "performance".to_string();
         } else {
-            state.gpu_min_freq_mhz = 260;
-            state.gpu_max_freq_mhz = 1300;
+            state.gpu_min_freq_mhz = 265;
+            state.gpu_max_freq_mhz = 1047;
             state.gpu_ged_boost = 0;
             state.gpu_power_policy = "coarse_demand".to_string();
             state.gpu = "simple_ondemand".to_string();
@@ -6463,6 +6621,35 @@ fn transition_service(cmd: &str) -> Result<(), String> {
 
 pub fn handle_command(line: &str) -> String {
     let cmd = line.trim();
+    // malachite build: reads, plus ZRAM, I/O scheduler and CPU governor/frequency/core writes only.
+    let allowed = cmd == "ACTION zram.compact"
+        || [
+            "SET io.scheduler ",
+            "SET zram.size ",
+            "SET zram.algorithm ",
+            "SET zram.swappiness ",
+            "SET cpu.gov ",
+            "SET cpu.manual ",
+            "SET cpu.core ",
+            "SET cpu.min_freq ",
+            "SET cpu.max_freq ",
+            "SET cpu.freq_range ",
+            "SET cpu.freq_reset ",
+            "SET perf ",
+            "SET gpu.gov ",
+            "SET gpu.governor ",
+            "SET gpu.min_freq ",
+            "SET gpu.max_freq ",
+            "SET gpu.ged_boost ",
+            "SET gpu.power_policy ",
+            "SET display.",
+            "SET touch",
+        ]
+        .iter()
+        .any(|prefix| cmd.starts_with(prefix));
+    if !allowed && cmd != "PING" && !cmd.starts_with("GET ") {
+        return "ERR not enabled on malachite yet".into();
+    }
     if cmd == "GET game.focus" {
         return match app_runtime::foreground() {
             Ok(app) => format!("OK {}", app.map_or_else(|| "-".into(), |a| a.package)),

@@ -100,7 +100,7 @@ class RodinServiceConfirmation extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  reset ? 'Reset Rodin settings?' : 'Pause Rodin Essential?',
+                  reset ? 'Reset settings?' : 'Pause Malachite Essential?',
                   style: const TextStyle(
                     fontSize: 20,
                     height: 1.2,
@@ -168,7 +168,7 @@ class RodinServiceConfirmation extends StatelessWidget {
                       Navigator.of(context).pop(true);
                     },
                     child: Text(
-                      reset ? 'Reset all settings' : 'Disable Rodin Essential',
+                      reset ? 'Reset all settings' : 'Disable Malachite Essential',
                     ),
                   ),
                 ),

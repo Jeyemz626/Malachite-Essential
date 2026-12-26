@@ -26,7 +26,7 @@ fi
 RODIN_PRODUCT="$(getprop ro.product.device)"
 RODIN_VENDOR="$(getprop ro.product.vendor.device)"
 case "$RODIN_PRODUCT $RODIN_VENDOR" in
-    *rodin*) ;;
+    *malachite*) ;;
     *) abort "! Unsupported device: $RODIN_PRODUCT / $RODIN_VENDOR" ;;
 esac
 

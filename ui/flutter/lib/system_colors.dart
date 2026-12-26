@@ -600,7 +600,7 @@ class _SystemColorsPanelState extends State<SystemColorsPanel> {
           const SizedBox(height: 8),
           Text(
             'Use Android’s native Monet palette across compatible system '
-            'surfaces, apps and keyboards. Separate from Rodin’s own theme.',
+            'surfaces, apps and keyboards. Separate from this app’s own theme.',
             style: description,
           ),
           const SizedBox(height: 18),
@@ -962,11 +962,11 @@ class _SystemColorsPanelState extends State<SystemColorsPanel> {
                   ? widget.connection == RodinConnectionState.connecting
                         ? 'Connecting to the system service. You can preview colors while it connects.'
                         : 'Preview only — the system service is offline. The updated '
-                              'Rodin backend is needed to apply colors.'
+                              'Backend is needed to apply colors.'
                   : palette.failed
                   ? palette.errorMessage
                   : 'This ROM does not expose Android’s native Material You '
-                        'update path. Preview remains available, but Rodin will '
+                        'update path. Preview remains available, but the app will '
                         'not claim or fabricate a system-wide result.',
             ),
             const SizedBox(height: 12),
@@ -1099,111 +1099,6 @@ class _SystemColorsPanelState extends State<SystemColorsPanel> {
             ),
           ),
           const SizedBox(height: 14),
-          if (palette.contrastSupported || palette.contrastBusy) ...<Widget>[
-            SurfaceCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            const Text(
-                              'Material contrast',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              'Adjusts Android’s native color roles, not display contrast.',
-                              style: description,
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (palette.contrastBusy)
-                        const SizedBox(
-                          width: 17,
-                          height: 17,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: <Widget>[
-                      for (final (String label, int value)
-                          in const <(String, int)>[
-                            ('Low', -1000),
-                            ('Standard', 0),
-                            ('High', 1000),
-                          ])
-                        ChoiceChip(
-                          key: ValueKey<String>('palette-contrast-$label'),
-                          label: Text(label),
-                          selected:
-                              palette.contrastReady &&
-                              palette.contrast == value,
-                          onSelected:
-                              !widget.backendOnline ||
-                                  palette.contrastBusy ||
-                                  !palette.contrastSupported
-                              ? null
-                              : (_) {
-                                  widget.onSelectionFeedback();
-                                  widget.onSetContrast?.call(value);
-                                },
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                    ],
-                  ),
-                  if (palette.hasNativeRoles) ...<Widget>[
-                    const SizedBox(height: 14),
-                    Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: _MaterialRolePreview(
-                            label: 'Light',
-                            background: _paletteColor(palette.lightContainer),
-                            foreground: _paletteColor(palette.lightOnContainer),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _MaterialRolePreview(
-                            label: 'Dark',
-                            background: _paletteColor(palette.darkContainer),
-                            foreground: _paletteColor(palette.darkOnContainer),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Container and text roles read directly from Android.',
-                      style: description.copyWith(fontSize: 11),
-                    ),
-                  ],
-                  if (palette.contrastFailed) ...<Widget>[
-                    const SizedBox(height: 10),
-                    Text(
-                      'This ROM did not verify the requested native contrast. Its previous value was restored.',
-                      style: description.copyWith(color: colors.error),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-          ],
           Text(
             'Android saves your choice across restarts. No background reapply '
             'loop is used. OEM surfaces, apps and keyboards with fixed themes '

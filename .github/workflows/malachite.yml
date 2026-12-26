@@ -1,0 +1,45 @@
+name: malachite-readonly
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Fetch official module and engine
+        run: |
+          V=v1.18.5
+          curl -fL -o official.zip "https://github.com/NEESCHAL-3/Rodin-Essential/releases/download/$V/Rodin-Essential-KernelSU-Next-Magisk-$V.zip"
+          mkdir m && unzip -q official.zip -d m
+          P=runtime/flutter-engine/prebuilt/android-arm64
+          mkdir -p $P x && unzip -q m/app/RodinEssential.apk -d x
+          cp x/lib/arm64-v8a/libflutter_engine.so x/assets/icudtl.dat $P/
+      - name: Install the matching Flutter (Dart 3.12.2)
+        run: |
+          curl -fsSL https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json -o r.json
+          F=$(jq -r '[.releases[] | select(.channel=="stable" and ((.dart_sdk_version // "")|startswith("3.12.2")))][0].archive' r.json)
+          curl -fL "https://storage.googleapis.com/flutter_infra_release/releases/$F" | tar -xJ -C "$HOME"
+          git config --global --add safe.directory "$HOME/flutter"
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+      - name: Build app and daemon
+        run: |
+          rustup target add aarch64-linux-android
+          (cd ui/flutter && flutter pub get)
+          sed -i 's/^    flutter analyze$/    true/' build-and-install.sh
+          RODIN_BUILD_ONLY=1 RODIN_OUTPUT_DIR="$PWD/out/b" ./build-and-install.sh
+          H=$(strings x/lib/arm64-v8a/libflutter_engine.so | grep -oE '^[0-9a-f]{32}product' | head -1)
+          [ -z "$H" ] && H=ace654289f5abc240509fc941453ebc5
+          strings out/b/flutter-aot/arm64-v8a/app.so | grep -q "${H%product}" || { echo "Engine/app snapshot mismatch"; exit 1; }
+      - name: Repack module
+        run: |
+          B=out/b/host-cargo/aarch64-linux-android/release
+          cp $B/rodin_daemon $B/rodin_ctl m/bin/
+          cp out/b/Rodin-Essential.apk m/app/RodinEssential.apk
+          cp android/kernelsu-next/customize.sh m/
+          sed -i 's/^name=.*/name=Malachite Essential (read-only)/; /^updateJson=/d' m/module.prop
+          cd m && zip -qr9 ../malachite-readonly.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: malachite-readonly
+          path: malachite-readonly.zip

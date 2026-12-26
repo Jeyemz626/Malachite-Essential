@@ -32,7 +32,7 @@
         android:debuggable="false"
         android:extractNativeLibs="false"
         android:hasCode="true"
-        android:label="Rodin Essential"
+        android:label="Malachite Essential"
         android:supportsRtl="true">
 
         <activity
