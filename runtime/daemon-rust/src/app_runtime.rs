@@ -237,16 +237,21 @@ impl Hardware for Adapter {
                     "vendor":capture_vendor_refresh(user)?})
             }
             Control::ResolutionScale => {
-                let size = cli("/system/bin/wm", &["size"]).unwrap_or_default();
-                let density = cli("/system/bin/wm", &["density"]).unwrap_or_default();
+                let size = cli("/system/bin/wm", &["size"])?;
+                let density = cli("/system/bin/wm", &["density"])?;
                 let line_val = |raw: &str, prefix: &str| -> Option<String> {
                     raw.lines()
                         .find_map(|l| l.trim().strip_prefix(prefix))
                         .map(|v| v.trim().to_string())
                 };
+                let physical_size = line_val(&size, "Physical size:");
+                let override_size = line_val(&size, "Override size:");
+                if override_size.is_none() && physical_size.is_none() {
+                    return Err("unable to read current resolution".into());
+                }
                 json!({
-                    "physicalSize": line_val(&size, "Physical size:"),
-                    "overrideSize": line_val(&size, "Override size:"),
+                    "physicalSize": physical_size,
+                    "overrideSize": override_size,
                     "physicalDensity": line_val(&density, "Physical density:"),
                     "overrideDensity": line_val(&density, "Override density:"),
                 })
@@ -301,6 +306,13 @@ impl Hardware for Adapter {
                 let saved = self
                     .captured
                     .get("resolutionScale")
+                    .cloned()
+                    .or_else(|| {
+                        originals()
+                            .lock()
+                            .ok()
+                            .and_then(|entries| entries.get("resolutionScale").cloned())
+                    })
                     .ok_or("missing original resolution")?;
                 let base_size = saved
                     .live
@@ -325,7 +337,7 @@ impl Hardware for Adapter {
                 {
                     if let Ok(base_d) = d_str.trim().parse::<u32>() {
                         let scaled_d = ((base_d * (*pct as u32)) / 100).max(120).to_string();
-                        let _ = cli("/system/bin/wm", &["density", &scaled_d]);
+                        let _ = cli("/system/bin/wm", &["density", &scaled_d])?;
                     }
                 }
                 Ok(())
@@ -387,16 +399,16 @@ impl Hardware for Adapter {
             Control::Refresh => restore_refresh(&saved.live)?,
             Control::ResolutionScale => {
                 if let Some(prev_size) = saved.live.get("overrideSize").and_then(|v| v.as_str()) {
-                    let _ = cli("/system/bin/wm", &["size", prev_size]);
+                    let _ = cli("/system/bin/wm", &["size", prev_size])?;
                 } else {
-                    let _ = cli("/system/bin/wm", &["size", "reset"]);
+                    let _ = cli("/system/bin/wm", &["size", "reset"])?;
                 }
                 if let Some(prev_density) =
                     saved.live.get("overrideDensity").and_then(|v| v.as_str())
                 {
-                    let _ = cli("/system/bin/wm", &["density", prev_density]);
+                    let _ = cli("/system/bin/wm", &["density", prev_density])?;
                 } else {
-                    let _ = cli("/system/bin/wm", &["density", "reset"]);
+                    let _ = cli("/system/bin/wm", &["density", "reset"])?;
                 }
             }
         }
@@ -905,10 +917,10 @@ pub(super) fn command(cmd: &str) -> Result<Value, String> {
         return Ok(status(&r));
     }
     if !RECOVERY_READY.load(Ordering::Acquire) {
-        if let Some(error) = r.error.clone() {
-            return Err(error);
-        }
-        RECOVERY_READY.store(true, Ordering::Release);
+        return Err(r
+            .error
+            .clone()
+            .unwrap_or_else(|| "Per-App Controls is restoring the previous settings".into()));
     }
     let mut config = r.config.clone();
     if let Some(raw) = cmd.strip_prefix("SET app.profile ") {
