@@ -1683,6 +1683,7 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  bool _showStatusBar = false;
   bool _choosingPhoto = false;
   String? _photoMessage;
 
@@ -2536,6 +2537,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
                           if (enabled) {
                             RodinHaptics.confirm();
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                  const Divider(height: 18),
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            const Text(
+                              'Show status bar',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Keep the Android status bar visible while inside the app.',
+                              style: TextStyle(
+                                fontSize: 11.2,
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Switch.adaptive(
+                        value: _showStatusBar,
+                        onChanged: (bool show) {
+                          setState(() {
+                            _showStatusBar = show;
+                          });
+                          RodinBackend.instance.setShowStatusBar(show);
+                          if (show) {
+                            RodinHaptics.confirm();
+                          } else {
+                            RodinHaptics.toggle(false);
                           }
                         },
                       ),

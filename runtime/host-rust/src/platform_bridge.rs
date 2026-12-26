@@ -1290,6 +1290,38 @@ pub extern "C" fn rodin_host_open_game_monitor_access() -> i32 {
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn rodin_host_set_show_status_bar(show: i32) -> i32 {
+    let Some(activity) = ACTIVITY.get() else {
+        return 0;
+    };
+    let guard = activity.lock().unwrap();
+    let Some((vm, reference)) = guard.as_ref() else {
+        return 0;
+    };
+    let Ok(mut env) = vm.attach_current_thread() else {
+        return 0;
+    };
+
+    let result = env.with_local_frame(8, |env| -> jni::errors::Result<i32> {
+        let class = env.get_object_class(reference.as_obj())?;
+        env.call_static_method(
+            class,
+            "setShowStatusBar",
+            "(Z)I",
+            &[jni::objects::JValue::Bool(u8::from(show != 0))],
+        )?
+        .i()
+    });
+
+    if env.exception_check().unwrap_or(false) {
+        let _ = env.exception_clear();
+        return 0;
+    }
+
+    result.unwrap_or(0)
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_com_jeyemz_malachite_essential_GameMonitorService_sample(
     mut env: JNIEnv, _: JClass, package: jni::objects::JString,
 ) -> jni::sys::jstring {

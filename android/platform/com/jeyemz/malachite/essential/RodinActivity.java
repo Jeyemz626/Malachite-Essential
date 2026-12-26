@@ -31,6 +31,30 @@ public final class RodinActivity extends NativeActivity {
         activity.runOnUiThread(() -> activity.startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         return 1;
     }
+    public static int setShowStatusBar(boolean show) {
+        RodinActivity activity = current;
+        if (activity == null) return 0;
+        activity.runOnUiThread(() -> {
+            android.view.Window window = activity.getWindow();
+            if (window == null) return;
+            android.view.WindowInsetsController controller = window.getInsetsController();
+            if (show) {
+                window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
+                if (controller != null) {
+                    controller.show(android.view.WindowInsets.Type.statusBars());
+                }
+            } else {
+                window.addFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
+                if (controller != null) {
+                    controller.setSystemBarsBehavior(
+                        android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    );
+                    controller.hide(android.view.WindowInsets.Type.statusBars());
+                }
+            }
+        });
+        return 1;
+    }
     private static RodinActivity current;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable refresh = this::refreshBack;
