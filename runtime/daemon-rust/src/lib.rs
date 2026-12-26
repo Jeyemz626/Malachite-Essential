@@ -7274,9 +7274,9 @@ mod tests {
     #[test]
     fn native_socket_resolves_and_accepts_the_package_app_id_for_every_user() {
         let packages = "android 1000 0 /data/user/0/android platform 0 1 1 1 0\n\
-io.github.neeschal.rodinessential 10228 0 /data/user/0/io.github.neeschal.rodinessential default 0 1 1 1 0\n";
+com.jeyemz.malachite.essential 10228 0 /data/user/0/com.jeyemz.malachite.essential default 0 1 1 1 0\n";
         assert_eq!(
-            package_app_id_from_packages_list(packages, "io.github.neeschal.rodinessential"),
+            package_app_id_from_packages_list(packages, "com.jeyemz.malachite.essential"),
             Some(10_228)
         );
         let policy = AppUidPolicy::EnforceAppId(10_228);

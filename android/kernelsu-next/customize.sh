@@ -1,7 +1,7 @@
 #!/system/bin/sh
 
 ui_print "***************************************"
-ui_print "           Rodin Essential"
+ui_print "           Malachite Essential"
 ui_print "      KernelSU Next / Magisk"
 ui_print "***************************************"
 
@@ -20,7 +20,7 @@ if [ "$BOOTMODE" != "true" ]; then
 fi
 
 if [ "$ARCH" != "arm64" ]; then
-    abort "! Rodin Essential requires an arm64 device"
+    abort "! Malachite Essential requires an arm64 device"
 fi
 
 RODIN_PRODUCT="$(getprop ro.product.device)"
@@ -30,24 +30,24 @@ case "$RODIN_PRODUCT $RODIN_VENDOR" in
     *) abort "! Unsupported device: $RODIN_PRODUCT / $RODIN_VENDOR" ;;
 esac
 
-[ -f "$MODPATH/bin/rodin_daemon" ] || abort "! Missing Rodin daemon"
-[ -f "$MODPATH/bin/rodin_ctl" ] || abort "! Missing Rodin control client"
-[ -f "$MODPATH/app/RodinEssential.apk" ] || abort "! Missing Rodin Essential APK"
+[ -f "$MODPATH/bin/malachite_daemon" ] || abort "! Missing Rodin daemon"
+[ -f "$MODPATH/bin/malachite_ctl" ] || abort "! Missing Rodin control client"
+[ -f "$MODPATH/app/MalachiteEssential.apk" ] || abort "! Missing Malachite Essential APK"
 [ -x /system/bin/pm ] || abort "! Android package manager is unavailable"
 
-RODIN_PACKAGE=io.github.neeschal.rodinessential
+RODIN_PACKAGE=com.jeyemz.malachite.essential
 
 rodin_native_backend_present() {
     for RODIN_NATIVE_BINARY in \
-        /product/bin/rodin_daemon \
-        /system_ext/bin/rodin_daemon \
-        /system/bin/rodin_daemon \
-        /vendor/bin/rodin_daemon \
-        /odm/bin/rodin_daemon; do
+        /product/bin/malachite_daemon \
+        /system_ext/bin/malachite_daemon \
+        /system/bin/malachite_daemon \
+        /vendor/bin/malachite_daemon \
+        /odm/bin/malachite_daemon; do
         [ -x "$RODIN_NATIVE_BINARY" ] && return 0
     done
 
-    for RODIN_NATIVE_SERVICE in rodin_daemon rodin_essentiald; do
+    for RODIN_NATIVE_SERVICE in malachite_daemon rodin_essentiald; do
         [ -n "$(getprop "init.svc.$RODIN_NATIVE_SERVICE" 2>/dev/null)" ] && return 0
     done
 
@@ -86,7 +86,7 @@ if [ "$RODIN_NATIVE_MODE" -eq 1 ]; then
 else
     ui_print "- Installing the unprivileged Android app"
 fi
-RODIN_INSTALL_RESULT="$(/system/bin/pm install --user 0 -r "$MODPATH/app/RodinEssential.apk" 2>&1)"
+RODIN_INSTALL_RESULT="$(/system/bin/pm install --user 0 -r "$MODPATH/app/MalachiteEssential.apk" 2>&1)"
 case "$RODIN_INSTALL_RESULT" in
     *Success*) ;;
     *INSTALL_FAILED_UPDATE_INCOMPATIBLE*)
@@ -97,7 +97,7 @@ case "$RODIN_INSTALL_RESULT" in
             ui_print "! Update that ROM build with its original signing key"
             abort "! Android correctly refused a cross-signature system-app update"
         else
-            ui_print "- Legacy Rodin Essential signing certificate detected"
+            ui_print "- Legacy Malachite Essential signing certificate detected"
             ui_print "- Performing the one-time application signing migration"
             ui_print "- Hardware profiles under /data/adb remain unchanged"
 
@@ -110,7 +110,7 @@ case "$RODIN_INSTALL_RESULT" in
                     ;;
             esac
 
-            RODIN_INSTALL_RESULT="$(/system/bin/pm install --user 0 "$MODPATH/app/RodinEssential.apk" 2>&1)"
+            RODIN_INSTALL_RESULT="$(/system/bin/pm install --user 0 "$MODPATH/app/MalachiteEssential.apk" 2>&1)"
             case "$RODIN_INSTALL_RESULT" in
                 *Success*)
                     ui_print "- Signing migration completed"
@@ -130,7 +130,7 @@ case "$RODIN_INSTALL_RESULT" in
 esac
 
 /system/bin/pm path "$RODIN_PACKAGE" >/dev/null 2>&1 || \
-    abort "! Android did not register Rodin Essential"
+    abort "! Android did not register Malachite Essential"
 
 RODIN_EXPECTED_VERSION_CODE="$(sed -n 's/^versionCode=//p' "$MODPATH/module.prop" | head -n 1)"
 RODIN_INSTALLED_VERSION_CODE="$(/system/bin/dumpsys package "$RODIN_PACKAGE" 2>/dev/null \

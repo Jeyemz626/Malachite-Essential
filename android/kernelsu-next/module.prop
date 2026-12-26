@@ -1,6 +1,6 @@
-id=nees_rodin_essential_backend
-name=Rodin Essential
+id=jeyemz_malachite_essential
+name=Malachite Essential
 version=v1.18.5
 versionCode=11805
-author=NEESCHAL-3
-description=KernelSU Next and Magisk package for Rodin Essential. Keeps the Android app non-root and runs hardware controls through an authenticated root daemon.
+author=Jeyemz
+description=KernelSU Next and Magisk package for Malachite Essential. Keeps the Android app non-root and runs hardware controls through an authenticated root daemon.

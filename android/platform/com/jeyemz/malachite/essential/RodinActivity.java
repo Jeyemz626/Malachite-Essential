@@ -1,4 +1,4 @@
-package io.github.neeschal.rodinessential;
+package com.jeyemz.malachite.essential;
 
 import android.app.NativeActivity;
 import android.Manifest;

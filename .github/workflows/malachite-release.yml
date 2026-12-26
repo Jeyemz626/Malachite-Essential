@@ -1,4 +1,4 @@
-name: malachite-readonly
+name: malachite-release
 on: [push, workflow_dispatch]
 jobs:
   build:
@@ -31,15 +31,21 @@ jobs:
           H=$(strings x/lib/arm64-v8a/libflutter_engine.so | grep -oE '^[0-9a-f]{32}product' | head -1)
           [ -z "$H" ] && H=ace654289f5abc240509fc941453ebc5
           strings out/b/flutter-aot/arm64-v8a/app.so | grep -q "${H%product}" || { echo "Engine/app snapshot mismatch"; exit 1; }
-      - name: Repack module
+      - name: Package Malachite Essential module
         run: |
           B=out/b/host-cargo/aarch64-linux-android/release
-          cp $B/rodin_daemon $B/rodin_ctl m/bin/
-          cp out/b/Rodin-Essential.apk m/app/RodinEssential.apk
+          rm -f m/bin/rodin_daemon m/bin/rodin_ctl m/app/RodinEssential.apk
+          cp $B/rodin_daemon m/bin/malachite_daemon
+          cp $B/rodin_ctl m/bin/malachite_ctl
+          cp out/b/Rodin-Essential.apk m/app/MalachiteEssential.apk
+          cp android/kernelsu-next/module.prop m/
           cp android/kernelsu-next/customize.sh m/
-          sed -i 's/^name=.*/name=Malachite Essential (read-only)/; /^updateJson=/d' m/module.prop
-          cd m && zip -qr9 ../malachite-readonly.zip .
+          cp android/kernelsu-next/action.sh m/
+          cp android/kernelsu-next/service.sh m/
+          cp android/kernelsu-next/uninstall.sh m/
+          sed -i '/^updateJson=/d' m/module.prop
+          cd m && zip -qr9 ../Malachite-Essential.zip .
       - uses: actions/upload-artifact@v4
         with:
-          name: malachite-readonly
-          path: malachite-readonly.zip
+          name: Malachite-Essential
+          path: Malachite-Essential.zip

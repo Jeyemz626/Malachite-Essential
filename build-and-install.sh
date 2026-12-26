@@ -10,7 +10,7 @@ HOST_BRIDGE="$ROOT/runtime/host-rust/src/backend_bridge.rs"
 DAEMON_LIB="$ROOT/runtime/daemon-rust/src/lib.rs"
 
 SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}"
-PKG="io.github.neeschal.rodinessential"
+PKG="com.jeyemz.malachite.essential"
 COMP="$PKG/.RodinActivity"
 
 STAMP="${RODIN_BUILD_STAMP:-$(date +%Y%m%d-%H%M%S)}"

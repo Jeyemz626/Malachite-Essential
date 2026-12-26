@@ -1,4 +1,4 @@
-package io.github.neeschal.rodinessential;
+package com.jeyemz.malachite.essential;
 
 import android.accessibilityservice.AccessibilityService;
 import android.app.KeyguardManager;

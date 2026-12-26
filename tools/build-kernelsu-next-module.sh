@@ -129,7 +129,7 @@ RODIN_APK_PACKAGE="$(printf '%s\n' "$RODIN_APK_HEADER" | sed -n "s/^package: nam
 RODIN_APK_VERSION_CODE="$(printf '%s\n' "$RODIN_APK_HEADER" | sed -n "s/^package: name='[^']*' versionCode='\([^']*\)'.*/\1/p")"
 RODIN_APK_VERSION_NAME="$(printf '%s\n' "$RODIN_APK_HEADER" | sed -n "s/^package: name='[^']*' versionCode='[^']*' versionName='\([^']*\)'.*/\1/p")"
 
-[ "$RODIN_APK_PACKAGE" = "io.github.neeschal.rodinessential" ] || {
+[ "$RODIN_APK_PACKAGE" = "com.jeyemz.malachite.essential" ] || {
     echo "Unexpected APK package: $RODIN_APK_PACKAGE" >&2
     exit 1
 }

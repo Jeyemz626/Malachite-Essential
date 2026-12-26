@@ -15,7 +15,7 @@ static BACK_EVENT: AtomicI32 = AtomicI32::new(0);
 static OPEN_BYPASS: AtomicI32 = AtomicI32::new(0);
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_io_github_neeschal_rodinessential_RodinActivity_nativeOpenBypassSettings(_: JNIEnv, _: JClass) {
+pub extern "system" fn Java_com_jeyemz_malachite_essential_RodinActivity_nativeOpenBypassSettings(_: JNIEnv, _: JClass) {
     OPEN_BYPASS.store(1, Ordering::Release);
 }
 #[unsafe(no_mangle)]
@@ -79,14 +79,14 @@ pub extern "C" fn rodin_host_consume_back_gesture() -> i32 {
     BACK_EVENT.swap(0, Ordering::AcqRel)
 }
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_io_github_neeschal_rodinessential_RodinActivity_nativeInterceptBack(
+pub extern "system" fn Java_com_jeyemz_malachite_essential_RodinActivity_nativeInterceptBack(
     _: JNIEnv,
     _: JClass,
 ) -> jboolean {
     super::RODIN_BACK_INTERCEPT.load(Ordering::Acquire) as jboolean
 }
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_io_github_neeschal_rodinessential_RodinActivity_nativeBack(
+pub extern "system" fn Java_com_jeyemz_malachite_essential_RodinActivity_nativeBack(
     _: JNIEnv,
     _: JClass,
     phase: jint,
@@ -115,11 +115,11 @@ pub extern "system" fn Java_io_github_neeschal_rodinessential_RodinActivity_nati
     }
 }
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_io_github_neeschal_rodinessential_BypassTileService_nativeStart(_: JNIEnv, _: JClass) {
+pub extern "system" fn Java_com_jeyemz_malachite_essential_BypassTileService_nativeStart(_: JNIEnv, _: JClass) {
     super::backend_bridge::rodin_backend_start();
 }
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_io_github_neeschal_rodinessential_BypassTileService_nativeSnapshot(_: JNIEnv, _: JClass) -> jint {
+pub extern "system" fn Java_com_jeyemz_malachite_essential_BypassTileService_nativeSnapshot(_: JNIEnv, _: JClass) -> jint {
     use super::backend_bridge::*;
     let phase = rodin_backend_extended_get(120);
     let confirmed = super::bypass_tile::direct_power_confirmed(
@@ -136,7 +136,7 @@ pub extern "system" fn Java_io_github_neeschal_rodinessential_BypassTileService_
         | ((phase.clamp(0, 15)) << 7)
 }
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_io_github_neeschal_rodinessential_BypassTileService_nativeToggle(_: JNIEnv, _: JClass) -> jboolean {
+pub extern "system" fn Java_com_jeyemz_malachite_essential_BypassTileService_nativeToggle(_: JNIEnv, _: JClass) -> jboolean {
     use super::backend_bridge::*;
     if rodin_backend_ready() != 1 || rodin_backend_extended_get(112) != 1
         || rodin_backend_extended_get(116) != 1 || rodin_backend_get_charging_write_state() == 1 { return 0; }
@@ -1290,7 +1290,7 @@ pub extern "C" fn rodin_host_open_game_monitor_access() -> i32 {
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_io_github_neeschal_rodinessential_GameMonitorService_sample(
+pub extern "system" fn Java_com_jeyemz_malachite_essential_GameMonitorService_sample(
     mut env: JNIEnv, _: JClass, package: jni::objects::JString,
 ) -> jni::sys::jstring {
     let Ok(name) = env.get_string(&package) else { return std::ptr::null_mut() };
@@ -1303,7 +1303,7 @@ pub extern "system" fn Java_io_github_neeschal_rodinessential_GameMonitorService
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_io_github_neeschal_rodinessential_GameMonitorService_focused(
+pub extern "system" fn Java_com_jeyemz_malachite_essential_GameMonitorService_focused(
     env: JNIEnv, _: JClass,
 ) -> jni::sys::jstring {
     super::backend_bridge::request("GET game.focus").ok()

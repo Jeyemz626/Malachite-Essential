@@ -1,25 +1,25 @@
 #!/system/bin/sh
 
 MODDIR=${0%/*}
-RODIN_CTL="$MODDIR/bin/rodin_ctl"
+RODIN_CTL="$MODDIR/bin/malachite_ctl"
 
-echo "Rodin Essential"
+echo "Malachite Essential"
 echo ""
 
 if [ -f "$MODDIR/rom-native-mode" ]; then
     echo "Backend mode: ROM-native update layer"
-    echo "Native init service: $(getprop init.svc.rodin_daemon 2>/dev/null)"
+    echo "Native init service: $(getprop init.svc.malachite_daemon 2>/dev/null)"
 else
     echo "Backend mode: standalone root module"
 fi
 
-if /system/bin/pm path io.github.neeschal.rodinessential >/dev/null 2>&1; then
+if /system/bin/pm path com.jeyemz.malachite.essential >/dev/null 2>&1; then
     echo "App: installed"
 else
     echo "App: missing; flash the module again from your root manager"
 fi
 
-RODIN_PIDS="$(pidof rodin_daemon 2>/dev/null)"
+RODIN_PIDS="$(pidof malachite_daemon 2>/dev/null)"
 if [ -z "$RODIN_PIDS" ]; then
     echo "Daemon: waiting for activation"
     echo "Install the module and reboot when you are ready."
@@ -56,7 +56,7 @@ if [ "$RODIN_APP_CLIENT_SEEN" = "1" ]; then
         *) echo "App IPC: verified" ;;
     esac
 else
-    echo "App IPC: not verified yet; open Rodin Essential once"
+    echo "App IPC: not verified yet; open Malachite Essential once"
 fi
 
 echo "$RODIN_SNAPSHOT" | tr ';' '\n' | grep -E '^(io|touch|touch_ack|touch_resampler_ready|perf)=' 2>/dev/null

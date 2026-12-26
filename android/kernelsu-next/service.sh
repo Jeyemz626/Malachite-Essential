@@ -3,7 +3,7 @@
 MODDIR=${0%/*}
 RODIN_ROOT=/data/adb/rodin-essential
 RODIN_NATIVE_STATE_ROOT=/data/system/rodin-essential
-RODIN_DAEMON="$MODDIR/bin/rodin_daemon"
+RODIN_DAEMON="$MODDIR/bin/malachite_daemon"
 RODIN_LOG="$RODIN_ROOT/backend.log"
 RODIN_LOG_OLD="$RODIN_ROOT/backend.log.1"
 RODIN_WATCHDOG_PID="$RODIN_ROOT/watchdog.pid"
@@ -11,7 +11,7 @@ RODIN_WATCHDOG_LOCK="$RODIN_ROOT/watchdog.lock"
 RODIN_WATCHDOG_BOOT_ID="$RODIN_WATCHDOG_LOCK/boot_id"
 RODIN_SERVICE_PATH="$MODDIR/service.sh"
 RODIN_CURRENT_BOOT_ID="$(cat /proc/sys/kernel/random/boot_id 2>/dev/null)"
-RODIN_PACKAGE=io.github.neeschal.rodinessential
+RODIN_PACKAGE=com.jeyemz.malachite.essential
 
 export RODIN_REVERSE_IPC=1
 export RODIN_LOOPBACK_IPC=1
@@ -20,15 +20,15 @@ rodin_native_backend_present() {
     [ -f "$MODDIR/rom-native-mode" ] && return 0
 
     for RODIN_NATIVE_BINARY in \
-        /product/bin/rodin_daemon \
-        /system_ext/bin/rodin_daemon \
-        /system/bin/rodin_daemon \
-        /vendor/bin/rodin_daemon \
-        /odm/bin/rodin_daemon; do
+        /product/bin/malachite_daemon \
+        /system_ext/bin/malachite_daemon \
+        /system/bin/malachite_daemon \
+        /vendor/bin/malachite_daemon \
+        /odm/bin/malachite_daemon; do
         [ -x "$RODIN_NATIVE_BINARY" ] && return 0
     done
 
-    for RODIN_NATIVE_SERVICE in rodin_daemon rodin_essentiald; do
+    for RODIN_NATIVE_SERVICE in malachite_daemon rodin_essentiald; do
         [ -n "$(getprop "init.svc.$RODIN_NATIVE_SERVICE" 2>/dev/null)" ] && return 0
     done
     return 1
@@ -115,7 +115,7 @@ trap 'exit 0' HUP INT TERM
 rodin_stop_native_services() {
     [ "$RODIN_NATIVE_MODE" -eq 1 ] || return 0
 
-    for RODIN_NATIVE_SERVICE in rodin_daemon rodin_essentiald; do
+    for RODIN_NATIVE_SERVICE in malachite_daemon rodin_essentiald; do
         RODIN_NATIVE_STATE="$(getprop "init.svc.$RODIN_NATIVE_SERVICE" 2>/dev/null)"
         case "$RODIN_NATIVE_STATE" in
             ''|stopped) ;;
@@ -126,7 +126,7 @@ rodin_stop_native_services() {
     RODIN_STOP_ATTEMPT=0
     while [ "$RODIN_STOP_ATTEMPT" -lt 10 ]; do
         RODIN_NATIVE_RUNNING=0
-        for RODIN_NATIVE_SERVICE in rodin_daemon rodin_essentiald; do
+        for RODIN_NATIVE_SERVICE in malachite_daemon rodin_essentiald; do
             RODIN_NATIVE_STATE="$(getprop "init.svc.$RODIN_NATIVE_SERVICE" 2>/dev/null)"
             case "$RODIN_NATIVE_STATE" in
                 starting|running|restarting|stopping) RODIN_NATIVE_RUNNING=1 ;;
@@ -140,13 +140,13 @@ rodin_stop_native_services() {
 }
 
 rodin_kill_existing_daemons() {
-    for RODIN_PROCESS_NAME in rodin_daemon rodin_essentiald; do
+    for RODIN_PROCESS_NAME in malachite_daemon rodin_essentiald; do
         for RODIN_PID in $(pidof "$RODIN_PROCESS_NAME" 2>/dev/null); do
             kill "$RODIN_PID" 2>/dev/null
         done
     done
     sleep 1
-    for RODIN_PROCESS_NAME in rodin_daemon rodin_essentiald; do
+    for RODIN_PROCESS_NAME in malachite_daemon rodin_essentiald; do
         for RODIN_PID in $(pidof "$RODIN_PROCESS_NAME" 2>/dev/null); do
             kill -9 "$RODIN_PID" 2>/dev/null
         done
@@ -226,7 +226,7 @@ while true; do
         sleep 2
         continue
     fi
-    if [ -x "$RODIN_DAEMON" ] && ! pidof rodin_daemon >/dev/null 2>&1; then
+    if [ -x "$RODIN_DAEMON" ] && ! pidof malachite_daemon >/dev/null 2>&1; then
         echo "RODIN_MODULE_DAEMON_START path=$RODIN_DAEMON" >>"$RODIN_LOG"
         "$RODIN_DAEMON" >>"$RODIN_LOG" 2>&1
         RODIN_EXIT=$?

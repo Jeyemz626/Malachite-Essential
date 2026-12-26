@@ -1,12 +1,14 @@
-# Rodin Essential
+# Malachite Essential
 
-Rodin Essential is a native hardware-control application for Xiaomi Rodin
-(POCO X7 Pro / Redmi Turbo 4) and its MediaTek Dimensity 8400-Ultra platform.
-It combines an Android `NativeActivity`, a Flutter AOT interface, a Rust host
-runtime, and a separately privileged Rust daemon. The UI and hardware-control
-logic remain native/AOT. A small, framework-only DEX adapter provides the
-Quick Settings bypass tile and Android predictive Back callbacks; it contains
-no AndroidX, Compose or third-party managed libraries.
+Malachite Essential is a native hardware-control application for Xiaomi Malachite
+(POCO X7 / Redmi Note 14 Pro 5G) and its MediaTek Dimensity 7300-Ultra platform.
+
+> Malachite port of [Rodin Essential](https://github.com/NEESCHAL-3/Rodin-Essential)
+> by NEESCHAL-3, rebranded by Jeyemz626. It combines an Android `NativeActivity`, a Flutter AOT
+> interface, a Rust host runtime, and a separately privileged Rust daemon. The
+> UI and hardware-control logic remain native/AOT. A small, framework-only DEX
+> adapter provides Android predictive Back callbacks; it contains no AndroidX,
+> Compose or third-party managed libraries.
 
 The APK never runs as root, does not use the system UID, and does not request
 privileged Android permissions. Kernel and vendor controls are owned by the
@@ -15,17 +17,17 @@ installed application UID.
 
 ## Supported target
 
-- Device codename: `rodin`
-- SoC: MediaTek MT6899 / Dimensity 8400-Ultra
-- CPU: 8× Cortex-A725 (4+3+1 policies), up to 3.25 GHz
-- GPU: Mali-G720, 7 cores, up to 1300 MHz
+- Device codename: `malachite`
+- SoC: MediaTek MT6878 / Dimensity 7300-Ultra
+- CPU: 4× Cortex-A55 + 4× Cortex-A78 (4+4 policies), up to 2.5 Ghz
+- GPU: Mali-G615 MC2, 2 cores, up to 1047 MHz
 - ABI: ARM64
 - Android: API 31 or newer
 - Kernel userspace: 16 KB page-compatible native binaries
-- Vendor dependencies: Rodin touch and display AIDL services plus MediaTek GED
+- Vendor dependencies: Xiaomi touch (`ITouchFeature`) and display AIDL services plus MediaTek GED
 
 This is device-specific software. Other devices are rejected by the root-module
-installer and are not supported by the included AOSP policy.
+installer and are not supported by this module.
 
 ## Main features
 
@@ -34,31 +36,26 @@ installer and are not supported by the included AOSP policy.
 - CPU core mask, independent cluster governors, and validated per-cluster
   minimum/maximum or sustained exact-lock controls sourced from the live kernel
   OPP table.
-- UFS scheduler selection across every detected UFS logical unit.
-- Touch profiles for 240 Hz native timing, 480 Hz native timing, and the
-  original v1.18.0 one-millisecond Android output stream generated from the
-  native 480 Hz source.
+- Touch profiles for 240 Hz native timing, 480 Hz native timing, and the one-millisecond Android output stream
+  (`1000 Hz`) resampled from the native 480 Hz.
 - Xiaomi touch/display AIDL integration, color modes, expert calibration,
   sunlight mode, HDR/video controls, resolution, and density controls.
-- ZRAM size, algorithm, swappiness, compaction, charging, and power telemetry.
-- Kernel-supported bypass charging with Immediate or 20/40/80/90% thresholds,
-  daemon-owned persistence and measured battery-flow reporting.
+- ZRAM size, algorithm, swappiness, compaction, and live battery/power telemetry.
 - Whole-app hardware-control pause and reset, plus OEM Control defaults for
   touch response and display colour/temperature.
 - [System Colors](docs/SYSTEM_COLORS.md): Android Material You seed palettes,
-  wallpaper reset, style previews, and capability-based native color readback
-  without a HyperOS, ColorOS, or AOSP ROM-name allowlist.
+  wallpaper reset, style previews, and capability-based native color readback.
 - Daemon-owned persistence and background reassertion after boot, screen wake,
   vendor resets, app force-close, or removal from recents.
 - Configurable in-app motion timing with native 120 Hz frame pacing.
 - [Per-App Controls](docs/PER_APP_CONTROLS_IMPLEMENTATION.md): foreground touch,
   refresh-rate, CPU and GPU overrides, with saved profiles and global/ROM
   restoration. Starts disabled; system apps are hidden by default.
-- [Memory DVFS & UFS](docs/MEMORY_STORAGE_TRIALS.md): supported dynamic ranges,
-  exact driver-policy requests and OEM Reset. These are session controls,
-  recovered to originals after daemon restart or reboot.
-- Bypass Charging Quick Settings/Control Center tile with direct access to
-  Charging Control on long-press.
+- [Memory DVFS](docs/MEMORY_STORAGE_TRIALS.md): `mtk-dvfsrc-devfreq` dynamic
+  ranges (`754–4212 MHz`), exact driver-policy requests and OEM Reset.
+- Game Monitor overlay with live CPU load, MediaTek GED GPU load, and FPS sampling.
+- Audio Hub: Bluetooth A2DP device authorization, codec selection, and saved
+  per-device profiles based on earbud capabilities.
 
 ## Screenshots
 
@@ -96,10 +93,10 @@ focused panels for each subsystem.
 
 | Profile | GPU range and governor | GED / power policy | CPU behavior |
 | --- | --- | --- | --- |
-| Stock Balanced | Vendor-managed 260–1300 MHz, `dummy` | GED off, `coarse_demand` | Unchanged; controlled separately |
-| Gaming Dynamic | 260–1300 MHz, `simple_ondemand` | GED on, `always_on` | Unchanged; controlled separately |
-| Battery Saver | 260–598 MHz, `powersave` | GED off, `coarse_demand` | Unchanged; controlled separately |
-| Extreme Beast | Fixed 1300 MHz, `performance`, DVFS off | GED on, `always_on` | Unchanged; controlled separately |
+| Stock Balanced | Vendor-managed 265–1047 MHz, `dummy` | GED off, `coarse_demand` | Unchanged; controlled separately |
+| Gaming Dynamic | 265–1047 MHz, `simple_ondemand` | GED on, `always_on` | Unchanged; controlled separately |
+| Battery Saver | 265–598 MHz, `powersave` | GED off, `coarse_demand` | Unchanged; controlled separately |
+| Extreme Beast | Fixed 1047 MHz, `performance`, DVFS off | GED on, `always_on` | Unchanged; controlled separately |
 
 GPU profiles never modify CPU governors, CPU clock ranges, or CPU core state.
 Vendor CPU and platform thermal services remain running in every mode. Gaming
@@ -114,21 +111,9 @@ exact lock with a lower ceiling. It keeps the thermal services alive, remembers
 the configuration that was active beforehand, and restores it when the final
 custom CPU range is reset.
 
-## Integration choices
+## Installation
 
-| Method | APK privilege | Backend | Persistence |
-| --- | --- | --- | --- |
-| AOSP ROM integration | Normal app UID | Root init daemon | `/data/system/rodin-essential/state.conf` |
-| KernelSU Next or Magisk | Normal app UID | Root module daemon | `/data/adb/rodin-essential/state.conf` |
-| Standalone APK | Normal app UID | None | Hardware controls unavailable |
-
-For a ROM release, use the AOSP integration. It installs the APK and daemon in
-`/product`, creates a dedicated app SELinux domain, restricts the control socket
-to that domain, starts the daemon after boot, and restores saved state without a
-root manager.
-
-See [AOSP ROM integration](docs/ROM_INTEGRATION.md) for the complete maintainer
-workflow and [Architecture](docs/ARCHITECTURE.md) for runtime details.
+Install the module ZIP through KernelSU Next Manager or Magisk while Android is running, reboot, and enable Malachite Essential. The bundled APK is an ordinary user app; the privileged backend runs in the module daemon. A standalone APK does not provide hardware control. Recovery installation is not supported.
 
 ## Build from source
 
@@ -150,7 +135,7 @@ rustup target add aarch64-linux-android
 Build without touching a connected device:
 
 ```bash
-RODIN_BUILD_ONLY=1 ./build-and-install.sh
+MALACHITE_BUILD_ONLY=1 ./build-and-install.sh
 ```
 
 Output is written under `out/release/<timestamp>/`. The build verifies
@@ -163,56 +148,22 @@ local builds.
 For release signing, set:
 
 ```bash
-RODIN_KEYSTORE=/absolute/path/release.jks \
-RODIN_KEY_ALIAS=release \
-RODIN_KEYSTORE_PASS='store-password' \
-RODIN_KEY_PASS='key-password' \
-RODIN_BUILD_ONLY=1 ./build-and-install.sh
+MALACHITE_KEYSTORE=/absolute/path/release.jks \
+MALACHITE_KEY_ALIAS=release \
+MALACHITE_KEYSTORE_PASS='store-password' \
+MALACHITE_KEY_PASS='key-password' \
+MALACHITE_BUILD_ONLY=1 ./build-and-install.sh
 ```
-
-## Export for an AOSP tree
-
-```bash
-RODIN_KEYSTORE=/absolute/path/rom-app.jks \
-RODIN_KEY_ALIAS=rodin-essential \
-RODIN_KEYSTORE_PASS='store-password' \
-RODIN_KEY_PASS='key-password' \
-  ./tools/export-aosp-bundle.sh
-```
-
-The generated `dist/aosp/RodinEssential-<timestamp>/` directory contains the
-APK, daemon, control client, `Android.bp`, init service, split product/vendor
-SELinux policy, the APK public certificate used by the dedicated app-domain
-mapping, and checksums. Keep the same private key for every ROM update; the
-private key is never copied into the bundle.
-
-To build, stage, and wire the integration into an existing ROM source tree in
-one command, provide the Rodin product makefile and BoardConfig path:
-
-```bash
-RODIN_KEYSTORE=/absolute/path/rom-app.jks \
-RODIN_KEY_ALIAS=rodin-essential \
-RODIN_KEYSTORE_PASS='store-password' \
-RODIN_KEY_PASS='key-password' \
-  ./tools/integrate-aosp-rom.sh /absolute/path/to/aosp \
-    device/xiaomi/rodin/device.mk \
-    device/xiaomi/rodin/BoardConfig.mk
-```
-
-The helper creates `vendor/rodin-essential`, verifies the complete build, and
-adds the two exact include lines only when absent. It refuses paths outside the
-selected source tree and never replaces an existing integration directory.
-Passing only the AOSP root keeps the previous stage-only behavior.
 
 ## KernelSU Next and Magisk module
 
 For an existing rooted ROM, build the combined application and daemon module:
 
 ```bash
-RODIN_KEYSTORE=/absolute/path/release.jks \
-RODIN_KEY_ALIAS=release \
-RODIN_KEYSTORE_PASS='store-password' \
-RODIN_KEY_PASS='key-password' \
+MALACHITE_KEYSTORE=/absolute/path/release.jks \
+MALACHITE_KEY_ALIAS=release \
+MALACHITE_KEYSTORE_PASS='store-password' \
+MALACHITE_KEY_PASS='key-password' \
   ./tools/build-kernelsu-next-module.sh
 ```
 
@@ -235,23 +186,13 @@ update signed by a different certificate. The first release after the signing
 identity reset includes a one-time migration for module installations: it tries
 a normal update first and only removes/reinstalls the user application when
 Android reports a certificate mismatch. Hardware profiles stored under
-`/data/adb/rodin-essential` remain intact, while application-local preferences
+`/data/adb/malachite-essential` remain intact, while application-local preferences
 reset once. Later releases signed by the retained key update normally.
-
-The same ZIP can also act as a temporary update layer over a ROM-native Rodin
-Essential installation when that ROM APK uses the same signing certificate as
-the release APK. The installer updates the app without clearing its data, the
-module daemon reuses `/data/system/rodin-essential`, and native init is stopped
-before the module daemon starts. Removing the module rolls the app back to the
-ROM copy and restarts the native service. A differently signed ROM build is
-rejected without uninstalling the app or deleting its data; that build must be
-updated through its maintainer's OTA or original signing key.
 
 ## Repository layout
 
 ```text
 android/
-  aosp/                 AOSP prebuilt, init, and SELinux integration template
   kernelsu-next/        KernelSU Next and Magisk module source
   package/              Manifest and Android resources
   platform/             Minimal Android tile and Back callback adapters
@@ -268,9 +209,6 @@ ui/flutter/             Flutter AOT interface
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Building and verification](docs/BUILDING.md)
-- [AOSP ROM integration](docs/ROM_INTEGRATION.md)
-- [Unpacked EROFS/ext4 ROM integration](docs/UNPACKED_ROM_PORTER_GUIDE.md): Rodin-only
-  additions and a merge tool using the porter's own ROM policy.
 - [Flutter runtime pin](docs/FLUTTER_RUNTIME.md)
 - [Commit convention](docs/COMMITS.md)
 
