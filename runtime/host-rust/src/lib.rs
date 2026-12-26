@@ -1096,6 +1096,13 @@ unsafe extern "C" {
 
     fn FlutterEngineSendPlatformMessage(engine: *mut c_void, message: *const c_void) -> c_int;
 
+    fn FlutterEngineSendPlatformMessageResponse(
+        engine: *mut c_void,
+        handle: *const c_void,
+        data: *const u8,
+        data_length: usize,
+    ) -> c_int;
+
     fn FlutterEngineRunsAOTCompiledDartCode() -> bool;
 }
 
@@ -2576,6 +2583,12 @@ unsafe fn start_flutter(
         command_line_args.as_ptr() as usize,
     );
 
+    put_usize(
+        &mut project,
+        OFF_PROJECT_PLATFORM_MESSAGE_CALLBACK,
+        flutter_platform_message_callback as *const () as usize,
+    );
+
     log_str("IMPELLER_REQUEST=OFF backend=OpenGL/Skia");
 
     let mut engine: *mut c_void = ptr::null_mut();
@@ -2598,6 +2611,7 @@ unsafe fn start_flutter(
             "FlutterEngineRun failed rc={result} engine={engine:p}"
         ));
     }
+    TEXT_INPUT_ENGINE.store(engine as usize, Ordering::Release);
 
     {
         let mut guard = match unsafe { &*state }.app_handle.lock() {
@@ -2822,6 +2836,171 @@ unsafe fn send_flutter_lifecycle(state: *mut HostState, lifecycle: &str) -> bool
 
     log_str(&format!("FLUTTER_LIFECYCLE={lifecycle} rc={rc}"));
     rc == 0
+}
+
+static TEXT_INPUT_ENGINE: AtomicUsize = AtomicUsize::new(0);
+static TEXT_INPUT_CLIENT_ID: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(-1);
+
+fn send_text_input_json(payload: &str) -> bool {
+    let engine = TEXT_INPUT_ENGINE.load(Ordering::Acquire);
+    if engine == 0 {
+        return false;
+    }
+    static CHANNEL: &[u8] = b"flutter/textinput\0";
+    let bytes = payload.as_bytes();
+    let mut message = vec![0u8; FLUTTER_PLATFORM_MESSAGE_SIZE];
+    put_usize(
+        &mut message,
+        OFF_PLATFORM_MESSAGE_STRUCT_SIZE,
+        FLUTTER_PLATFORM_MESSAGE_SIZE,
+    );
+    put_usize(
+        &mut message,
+        OFF_PLATFORM_MESSAGE_CHANNEL,
+        CHANNEL.as_ptr() as usize,
+    );
+    put_usize(
+        &mut message,
+        OFF_PLATFORM_MESSAGE_MESSAGE,
+        bytes.as_ptr() as usize,
+    );
+    put_usize(&mut message, OFF_PLATFORM_MESSAGE_MESSAGE_SIZE, bytes.len());
+    put_usize(&mut message, OFF_PLATFORM_MESSAGE_RESPONSE_HANDLE, 0);
+    let rc =
+        unsafe { FlutterEngineSendPlatformMessage(engine as *mut c_void, message.as_ptr().cast()) };
+    rc == 0
+}
+
+pub(crate) fn send_text_input_update(text: &str, selection_base: i32, selection_extent: i32) {
+    let client_id = TEXT_INPUT_CLIENT_ID.load(Ordering::Acquire);
+    if client_id < 0 {
+        return;
+    }
+    let payload = serde_json::json!({
+        "method": "TextInputClient.updateEditingState",
+        "args": [
+            client_id,
+            {
+                "text": text,
+                "selectionBase": selection_base,
+                "selectionExtent": selection_extent,
+                "composingBase": -1,
+                "composingExtent": -1
+            }
+        ]
+    });
+    let _ = send_text_input_json(&payload.to_string());
+}
+
+pub(crate) fn send_text_input_action(action: &str) {
+    let client_id = TEXT_INPUT_CLIENT_ID.load(Ordering::Acquire);
+    if client_id < 0 {
+        return;
+    }
+    let payload = serde_json::json!({
+        "method": "TextInputClient.performAction",
+        "args": [client_id, action]
+    });
+    let _ = send_text_input_json(&payload.to_string());
+}
+
+unsafe extern "C" fn flutter_platform_message_callback(
+    message: *const c_void,
+    _user_data: *mut c_void,
+) {
+    if message.is_null() {
+        return;
+    }
+    let base = message.cast::<u8>();
+    let read_usize = |off: usize| -> usize {
+        let mut bytes = [0u8; std::mem::size_of::<usize>()];
+        unsafe { ptr::copy_nonoverlapping(base.add(off), bytes.as_mut_ptr(), bytes.len()) };
+        usize::from_ne_bytes(bytes)
+    };
+    let channel_ptr = read_usize(OFF_PLATFORM_MESSAGE_CHANNEL) as *const c_char;
+    let msg_ptr = read_usize(OFF_PLATFORM_MESSAGE_MESSAGE) as *const u8;
+    let msg_len = read_usize(OFF_PLATFORM_MESSAGE_MESSAGE_SIZE);
+    let response_handle = read_usize(OFF_PLATFORM_MESSAGE_RESPONSE_HANDLE) as *const c_void;
+
+    let channel = if channel_ptr.is_null() {
+        ""
+    } else {
+        unsafe { CStr::from_ptr(channel_ptr) }
+            .to_str()
+            .unwrap_or("")
+    };
+
+    if channel == "flutter/textinput" && !msg_ptr.is_null() && msg_len > 0 {
+        let slice = unsafe { std::slice::from_raw_parts(msg_ptr, msg_len) };
+        if let Ok(value) = serde_json::from_slice::<serde_json::Value>(slice) {
+            match value.get("method").and_then(|v| v.as_str()).unwrap_or("") {
+                "TextInput.setClient" => {
+                    if let Some(id) = value
+                        .get("args")
+                        .and_then(|a| a.as_array())
+                        .and_then(|a| a.first())
+                        .and_then(|v| v.as_i64())
+                    {
+                        TEXT_INPUT_CLIENT_ID.store(id, Ordering::Release);
+                    }
+                }
+                "TextInput.show" => {
+                    platform_bridge::malachite_host_show_keyboard();
+                }
+                "TextInput.hide" => {
+                    platform_bridge::malachite_host_hide_keyboard();
+                }
+                "TextInput.clearClient" => {
+                    TEXT_INPUT_CLIENT_ID.store(-1, Ordering::Release);
+                    platform_bridge::malachite_host_hide_keyboard();
+                }
+                "TextInput.setEditingState" => {
+                    if let Some(args) = value.get("args").and_then(|a| a.as_object()) {
+                        let text = args.get("text").and_then(|v| v.as_str()).unwrap_or("");
+                        let sel_base = args
+                            .get("selectionBase")
+                            .and_then(|v| v.as_i64())
+                            .unwrap_or(-1) as i32;
+                        let sel_ext = args
+                            .get("selectionExtent")
+                            .and_then(|v| v.as_i64())
+                            .unwrap_or(-1) as i32;
+                        platform_bridge::malachite_host_set_ime_text(text, sel_base, sel_ext);
+                    }
+                }
+                _ => {}
+            }
+        }
+        if !response_handle.is_null() {
+            let engine = TEXT_INPUT_ENGINE.load(Ordering::Acquire);
+            if engine != 0 {
+                static OK_NULL: &[u8] = b"[null]";
+                unsafe {
+                    FlutterEngineSendPlatformMessageResponse(
+                        engine as *mut c_void,
+                        response_handle,
+                        OK_NULL.as_ptr(),
+                        OK_NULL.len(),
+                    );
+                }
+            }
+        }
+        return;
+    }
+
+    if !response_handle.is_null() {
+        let engine = TEXT_INPUT_ENGINE.load(Ordering::Acquire);
+        if engine != 0 {
+            unsafe {
+                FlutterEngineSendPlatformMessageResponse(
+                    engine as *mut c_void,
+                    response_handle,
+                    ptr::null(),
+                    0,
+                );
+            }
+        }
+    }
 }
 
 fn has_egl_surface(state: *mut HostState) -> bool {

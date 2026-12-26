@@ -1368,3 +1368,102 @@ pub extern "system" fn Java_com_jeyemz_malachite_essential_GameMonitorService_fo
     super::backend_bridge::request("GET game.focus").ok()
         .and_then(|s| env.new_string(s).ok()).map_or(std::ptr::null_mut(), |s| s.into_raw())
 }
+
+pub(crate) fn malachite_host_show_keyboard() {
+    let Some(activity) = ACTIVITY.get() else {
+        return;
+    };
+    let Some(reference) = activity.as_ref() else {
+        return;
+    };
+    let Ok(mut env) = attach_env() else {
+        return;
+    };
+    let _ = env.with_local_frame(8, |env| -> jni::errors::Result<()> {
+        let class = env.get_object_class(reference.as_obj())?;
+        env.call_static_method(class, "showKeyboard", "()V", &[])?;
+        Ok(())
+    });
+    if env.exception_check().unwrap_or(false) {
+        let _ = env.exception_clear();
+    }
+}
+
+pub(crate) fn malachite_host_hide_keyboard() {
+    let Some(activity) = ACTIVITY.get() else {
+        return;
+    };
+    let Some(reference) = activity.as_ref() else {
+        return;
+    };
+    let Ok(mut env) = attach_env() else {
+        return;
+    };
+    let _ = env.with_local_frame(8, |env| -> jni::errors::Result<()> {
+        let class = env.get_object_class(reference.as_obj())?;
+        env.call_static_method(class, "hideKeyboard", "()V", &[])?;
+        Ok(())
+    });
+    if env.exception_check().unwrap_or(false) {
+        let _ = env.exception_clear();
+    }
+}
+
+pub(crate) fn malachite_host_set_ime_text(text: &str, selection_base: i32, selection_extent: i32) {
+    let Some(activity) = ACTIVITY.get() else {
+        return;
+    };
+    let Some(reference) = activity.as_ref() else {
+        return;
+    };
+    let Ok(mut env) = attach_env() else {
+        return;
+    };
+    let _ = env.with_local_frame(8, |env| -> jni::errors::Result<()> {
+        let class = env.get_object_class(reference.as_obj())?;
+        let jtext = env.new_string(text)?;
+        env.call_static_method(
+            class,
+            "setImeText",
+            "(Ljava/lang/String;II)V",
+            &[
+                jni::objects::JValue::Object(&jtext),
+                jni::objects::JValue::Int(selection_base),
+                jni::objects::JValue::Int(selection_extent),
+            ],
+        )?;
+        Ok(())
+    });
+    if env.exception_check().unwrap_or(false) {
+        let _ = env.exception_clear();
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_jeyemz_malachite_essential_MalachiteActivity_nativeTextInputUpdate(
+    mut env: JNIEnv,
+    _: JClass,
+    text: jni::objects::JString,
+    selection_base: jint,
+    selection_extent: jint,
+) {
+    let Ok(value) = env.get_string(&text) else {
+        return;
+    };
+    let text: String = value.into();
+    crate::send_text_input_update(&text, selection_base, selection_extent);
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_jeyemz_malachite_essential_MalachiteActivity_nativeTextInputAction(
+    mut env: JNIEnv,
+    _: JClass,
+    action: jni::objects::JString,
+) {
+    let Ok(value) = env.get_string(&action) else {
+        return;
+    };
+    let action: String = value.into();
+    crate::send_text_input_action(&action);
+}
+

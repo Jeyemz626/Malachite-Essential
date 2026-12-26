@@ -739,6 +739,91 @@ public final class MalachiteActivity extends NativeActivity {
     private static native boolean nativeInterceptBack();
     private static native void nativeBack(int phase, float progress, int edge);
     private static native void nativeOpenBypassSettings();
+    private static native void nativeTextInputUpdate(String text, int selectionBase, int selectionExtent);
+    private static native void nativeTextInputAction(String action);
+
+    private android.widget.EditText imeInput;
+    private boolean imeSuppressWatcher;
+
+    private android.widget.EditText ensureImeInput() {
+        if (imeInput != null) return imeInput;
+        android.widget.EditText edit = new android.widget.EditText(this);
+        edit.setSingleLine(true);
+        edit.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        edit.setAlpha(0f);
+        edit.setBackground(null);
+        edit.setCursorVisible(false);
+        edit.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(android.text.Editable s) {
+                if (imeSuppressWatcher) return;
+                String text = s == null ? "" : s.toString();
+                int selStart = Math.max(0, edit.getSelectionStart());
+                int selEnd = Math.max(0, edit.getSelectionEnd());
+                nativeTextInputUpdate(text, selStart, selEnd);
+            }
+        });
+        edit.setOnEditorActionListener((v, actionId, event) -> {
+            nativeTextInputAction("TextInputAction.done");
+            hideKeyboard();
+            return true;
+        });
+        android.widget.FrameLayout.LayoutParams params = new android.widget.FrameLayout.LayoutParams(1, 1);
+        addContentView(edit, params);
+        imeInput = edit;
+        return edit;
+    }
+
+    public static void showKeyboard() {
+        MalachiteActivity activity = current;
+        if (activity == null) return;
+        activity.runOnUiThread(() -> {
+            android.widget.EditText edit = activity.ensureImeInput();
+            edit.requestFocus();
+            android.view.inputmethod.InputMethodManager imm =
+                (android.view.inputmethod.InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.showSoftInput(edit, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+            }
+        });
+    }
+
+    public static void hideKeyboard() {
+        MalachiteActivity activity = current;
+        if (activity == null) return;
+        activity.runOnUiThread(() -> {
+            android.widget.EditText edit = activity.imeInput;
+            if (edit == null) return;
+            android.view.inputmethod.InputMethodManager imm =
+                (android.view.inputmethod.InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null && edit.getWindowToken() != null) {
+                imm.hideSoftInputFromWindow(edit.getWindowToken(), 0);
+            }
+            edit.clearFocus();
+        });
+    }
+
+    public static void setImeText(String text, int selectionBase, int selectionExtent) {
+        MalachiteActivity activity = current;
+        if (activity == null) return;
+        activity.runOnUiThread(() -> {
+            android.widget.EditText edit = activity.ensureImeInput();
+            String safe = text == null ? "" : text;
+            activity.imeSuppressWatcher = true;
+            try {
+                if (!safe.equals(edit.getText().toString())) {
+                    edit.setText(safe);
+                }
+                int len = safe.length();
+                int start = Math.max(0, Math.min(selectionBase < 0 ? len : selectionBase, len));
+                int end = Math.max(0, Math.min(selectionExtent < 0 ? len : selectionExtent, len));
+                edit.setSelection(Math.min(start, end), Math.max(start, end));
+            } finally {
+                activity.imeSuppressWatcher = false;
+            }
+        });
+    }
 
     @Override protected void onCreate(Bundle state) {
         current = this;
