@@ -212,6 +212,11 @@ ui/flutter/             Flutter AOT interface
 - [Flutter runtime pin](docs/FLUTTER_RUNTIME.md)
 - [Commit convention](docs/COMMITS.md)
 
+## Credits
+
+- **[NEESCHAL-3](https://github.com/NEESCHAL-3/Rodin-Essential)** — Original `Rodin-Essential` codebase, hardware-control suite, and EVONIX bypass interface.
+- **[Chandan977808](https://github.com/Chandan977808/Duchamp-Essential)** — `Duchamp-Essential` updated Game Monitor, Audio Hub, and UI polish.
+
 ## License
 
 Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).

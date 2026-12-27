@@ -1,13 +1,5 @@
-import 'dart:async';
+part of 'main.dart';
 
-import 'package:flutter/material.dart';
-
-import 'backend/malachite_backend.dart';
-
-import 'backend/audio_backend.dart';
-import 'backend/audio_codec_capabilities.dart';
-import 'backend/audio_ldac_quality.dart';
-import 'backend/audio_device_profile.dart';
 
 class AudioHubScreen extends StatefulWidget {
   const AudioHubScreen({super.key, required this.onBack});
@@ -508,14 +500,21 @@ class _AudioHubScreenState extends State<AudioHubScreen>
       };
     }
 
-    return Card(
-      child: ListTile(
-        leading: const Icon(Icons.bookmark_outline_rounded),
-        title: const Text('Saved device profile'),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(description),
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.bookmark_outline_rounded),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text('Saved device profile', style: TextStyle(fontWeight: FontWeight.w700)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(description),
             if (profile != null &&
                 profile.codec == 4 &&
                 AudioLdacQuality.isKnown(profile.ldacQuality)) ...[
@@ -585,7 +584,6 @@ class _AudioHubScreenState extends State<AudioHubScreen>
             ],
           ],
         ),
-      ),
     );
   }
 
@@ -1508,172 +1506,177 @@ class _AudioHubScreenState extends State<AudioHubScreen>
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final String deviceLabel = _deviceLoading
+        ? 'Detecting Bluetooth audio device...'
+        : _connectedDevice.isNotEmpty
+            ? _connectedDevice
+            : 'No connected A2DP device detected';
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        title: const Text('Audio Hub'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: widget.onBack,
-        ),
-        actions: <Widget>[
-          IconButton(
+    return MalachiteScrollPage(
+      children: <Widget>[
+        DetailHeader(
+          title: 'Bluetooth Audio',
+          onBack: widget.onBack,
+          trailing: IconButton(
             tooltip: 'Refresh Bluetooth status',
-            icon: const Icon(Icons.refresh_rounded),
             onPressed: _refresh,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Manage Bluetooth audio devices, codec preferences, and saved configurations.',
+          style: TextStyle(fontSize: 13.5, color: colors.onSurfaceVariant),
+        ),
+        const SizedBox(height: 10),
+        HeroCard(
+          icon: Icons.headphones_rounded,
+          accent: const Color(0xFF8B9CFF),
+          title: 'Bluetooth audio',
+          subtitle: 'Device connection, high-quality codecs, and per-device audio profiles.',
+        ),
+        const SizedBox(height: 14),
+        const SectionLabel('Bluetooth connection'),
+        const SizedBox(height: 8),
+        SurfaceCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Icon(_statusIcon, color: colors.primary),
+                  const SizedBox(width: 10),
+                  const Expanded(child: Text('Bluetooth status', style: TextStyle(fontWeight: FontWeight.w700))),
+                  Text(_statusLabel, style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant)),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: <Widget>[
+                  Icon(Icons.bluetooth_audio_rounded, color: colors.onSurfaceVariant),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        const Text('Connected device', style: TextStyle(fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 3),
+                        Text(deviceLabel, style: TextStyle(fontSize: 12.5, color: colors.onSurfaceVariant)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (_status == AudioBluetoothStatus.permissionRequired) ...<Widget>[
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _permissionTimer == null ? _requestPermission : null,
+                    icon: const Icon(Icons.lock_open_rounded),
+                    label: const Text('Grant Bluetooth permission'),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (_connectedDevice.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 14),
+          const SectionLabel('Device authorization'),
+          const SizedBox(height: 8),
+          SurfaceCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Icon(
+                      _companionStatus == 'ASSOCIATED'
+                          ? Icons.verified_user_outlined
+                          : Icons.shield_outlined,
+                      color: colors.primary,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(_companionStatusLabel, style: const TextStyle(fontWeight: FontWeight.w700))),
+                    if (_associatingCompanion)
+                      const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                  ],
+                ),
+                if (_companionAssociationResult != 'NOT_REQUESTED') ...<Widget>[
+                  const SizedBox(height: 8),
+                  Text('Authorization result: $_companionAssociationResult', style: TextStyle(fontSize: 12.5, color: colors.onSurfaceVariant)),
+                ],
+                if (_companionStatus == 'NOT_ASSOCIATED' && !_associatingCompanion) ...<Widget>[
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: _requestCompanionAssociation,
+                    icon: const Icon(Icons.verified_user_outlined),
+                    label: const Text('Authorize device'),
+                  ),
+                ],
+              ],
+            ),
           ),
         ],
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: <Widget>[
-            Icon(Icons.headphones_rounded, size: 48, color: colors.primary),
-            const SizedBox(height: 20),
-            Text(
-              'Bluetooth Audio',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Manage Bluetooth audio devices and codec preferences.',
-              style: TextStyle(color: colors.onSurfaceVariant),
-            ),
-            const SizedBox(height: 24),
-            Card(
-              child: ListTile(
-                leading: Icon(_statusIcon),
-                title: const Text('Bluetooth status'),
-                subtitle: Text(_statusLabel),
-                trailing: IconButton(
-                  tooltip: 'Refresh',
-                  icon: const Icon(Icons.refresh_rounded),
-                  onPressed: _refresh,
-                ),
-              ),
-            ),
-            if (_status == AudioBluetoothStatus.permissionRequired) ...[
-              const SizedBox(height: 12),
-              FilledButton.icon(
-                onPressed: _permissionTimer == null ? _requestPermission : null,
-                icon: const Icon(Icons.lock_open_rounded),
-                label: const Text('Grant Bluetooth Permission'),
-              ),
-            ],
-            const SizedBox(height: 12),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.bluetooth_audio_rounded),
-                title: const Text('Connected device'),
-                subtitle: Text(
-                  _deviceLoading
-                      ? 'Detecting Bluetooth audio device...'
-                      : _connectedDevice.isNotEmpty
-                      ? _connectedDevice
-                      : 'No connected A2DP device detected',
-                ),
-              ),
-            ),
-            if (_connectedDevice.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Card(
-                child: ListTile(
-                  leading: Icon(
-                    _companionStatus == 'ASSOCIATED'
-                        ? Icons.verified_user_outlined
-                        : Icons.shield_outlined,
-                  ),
-                  title: const Text('Device authorization'),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(_companionStatusLabel),
-                      if (_associatingCompanion) ...[
-                        const SizedBox(height: 6),
-                        const Text('Authorization in progress...'),
-                      ] else if (_companionAssociationResult !=
-                          'NOT_REQUESTED') ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          'Authorization result: '
-                          '$_companionAssociationResult',
-                        ),
-                      ],
-                      if (_companionStatus == 'NOT_ASSOCIATED' &&
-                          !_associatingCompanion) ...[
-                        const SizedBox(height: 12),
-                        OutlinedButton.icon(
-                          onPressed: _requestCompanionAssociation,
-                          icon: const Icon(Icons.verified_user_outlined),
-                          label: const Text('Authorize device'),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ],
-            const SizedBox(height: 12),
-            Card(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.tune_rounded),
-                    title: const Text('Codec configuration'),
-                    subtitle: Text(_codecDiagnosticLabel),
-                  ),
-                  _buildCodecSelectors(),
+        const SizedBox(height: 14),
+        const SectionLabel('Codec configuration'),
+        const SizedBox(height: 8),
+        SurfaceCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Icon(Icons.tune_rounded, color: colors.primary),
+                  const SizedBox(width: 10),
+                  const Expanded(child: Text('Audio codec settings', style: TextStyle(fontWeight: FontWeight.w700))),
                 ],
               ),
-            ),
-            if (_connectedDevice.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              _buildSavedProfileCard(),
+              const SizedBox(height: 6),
+              Text(_codecDiagnosticLabel, style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant)),
+              const SizedBox(height: 8),
+              _buildCodecSelectors(),
             ],
-            const SizedBox(height: 24),
-            _buildExternalLinkCard(
-              icon: Icons.code_rounded,
-              title: 'GitHub Repository',
-              subtitle: 'EricDark231',
-              linkCode: 2,
-            ),
-            const SizedBox(height: 8),
-            _buildExternalLinkCard(
-              icon: Icons.send_rounded,
-              title: 'Telegram',
-              subtitle: '@EricDark231',
-              linkCode: 3,
-            ),
-            const SizedBox(height: 20),
-            Center(
-              child: Column(
-                children: [
-                  Text(
-                    '❧',
-                    style: TextStyle(
-                      fontSize: 22,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Made with passion, born from necessity, '
-                    'and rooted in the heart.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
+        if (_connectedDevice.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 14),
+          const SectionLabel('Saved configuration'),
+          const SizedBox(height: 8),
+          _buildSavedProfileCard(),
+        ],
+        const SizedBox(height: 14),
+        const SectionLabel('Support'),
+        const SizedBox(height: 8),
+        _buildExternalLinkCard(
+          icon: Icons.code_rounded,
+          title: 'GitHub Repository',
+          subtitle: 'Saan',
+          linkCode: 2,
+        ),
+        const SizedBox(height: 8),
+        _buildExternalLinkCard(
+          icon: Icons.send_rounded,
+          title: 'Telegram',
+          subtitle: 'Saan',
+          linkCode: 3,
+        ),
+        const SizedBox(height: 18),
+        Center(
+          child: Column(
+            children: <Widget>[
+              Text('❧', style: TextStyle(fontSize: 22, color: colors.primary)),
+              const SizedBox(height: 6),
+              Text(
+                'Made with passion, born from necessity, and rooted in the heart.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -1685,9 +1688,8 @@ class _AudioHubScreenState extends State<AudioHubScreen>
   }) {
     final colors = Theme.of(context).colorScheme;
 
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
+    return SurfaceCard(
+      padding: EdgeInsets.zero,
       child: InkWell(
         onTap: () {
           final opened = MalachiteBackend.instance.openSupportLink(linkCode);

@@ -20,6 +20,8 @@ class _GameMonitorScreenState extends State<GameMonitorScreen>
   bool dragging = false;
   double scale = 1;
   bool details = false;
+  bool overlayEnabled = true;
+  bool recordHistory = true;
   bool landscape = true;
   bool loaded = false;
   String? error;
@@ -56,6 +58,8 @@ class _GameMonitorScreenState extends State<GameMonitorScreen>
         final data = jsonDecode(await file.readAsString()) as Map;
         scale = ((data['scale'] as num?)?.toDouble() ?? 1).clamp(.75, 1.5);
         details = data['details'] == true;
+        overlayEnabled = data['overlayEnabled'] != false;
+        recordHistory = data['recordHistory'] != false;
         locked = data['locked'] == true;
         apps = Map<String, bool>.from(data['apps'] ?? {});
         positions = {
@@ -78,6 +82,8 @@ class _GameMonitorScreenState extends State<GameMonitorScreen>
         jsonEncode({
           'scale': scale,
           'details': details,
+          'overlayEnabled': overlayEnabled,
+          'recordHistory': recordHistory,
           'locked': locked,
           'apps': apps,
           'positions': positions,
@@ -396,9 +402,40 @@ class _GameMonitorScreenState extends State<GameMonitorScreen>
           child: Column(
             children: [
               SwitchListTile.adaptive(
+                value: overlayEnabled,
+                onChanged: loaded
+                    ? (v) {
+                        MalachiteHaptics.toggle(v);
+                        overlayEnabled = v;
+                        _save();
+                      }
+                    : null,
+                title: const Text('FPS meter overlay'),
+                subtitle: const Text(
+                  'Show the live overlay for selected apps. Off disables monitoring and history recording.',
+                ),
+              ),
+              const _HubControlDivider(),
+              SwitchListTile.adaptive(
+                value: recordHistory,
+                onChanged: loaded
+                    ? (v) {
+                        MalachiteHaptics.toggle(v);
+                        recordHistory = v;
+                        _save();
+                      }
+                    : null,
+                title: const Text('Record performance history'),
+                subtitle: const Text(
+                  'Save FPS, CPU, GPU and battery-temperature samples. The live overlay still works when off.',
+                ),
+              ),
+              const _HubControlDivider(),
+              SwitchListTile.adaptive(
                 value: locked,
                 onChanged: loaded
                     ? (v) {
+                        MalachiteHaptics.toggle(v);
                         locked = v;
                         _save();
                       }
@@ -415,6 +452,7 @@ class _GameMonitorScreenState extends State<GameMonitorScreen>
                 value: details,
                 onChanged: loaded
                     ? (v) {
+                        MalachiteHaptics.toggle(v);
                         details = v;
                         _save();
                       }
@@ -437,7 +475,7 @@ class _GameMonitorScreenState extends State<GameMonitorScreen>
               const _HubControlDivider(),
               _HubControlRow(
                 title: 'Overlay access',
-                subtitle: 'Enable Game Monitor in Accessibility',
+                subtitle: 'Enable Malachite Game Monitor in Accessibility',
                 icon: Icons.layers_outlined,
                 accent: colors.secondary,
                 onTap: () {
@@ -524,7 +562,10 @@ class _MonitorAppPickerState extends State<_MonitorAppPicker> {
             contentPadding: EdgeInsets.zero,
             title: const Text('Show system apps'),
             value: system,
-            onChanged: (v) => setState(() => system = v),
+            onChanged: (v) {
+              MalachiteHaptics.toggle(v);
+              setState(() => system = v);
+            },
           ),
           Expanded(
             child: FutureBuilder<List<Map<String, dynamic>>>(
@@ -596,6 +637,7 @@ class _MonitorAppPickerState extends State<_MonitorAppPicker> {
                       value: widget.selected.contains(pkg),
                       onChanged: (v) {
                         final on = v == true;
+                        MalachiteHaptics.toggle(on);
                         setState(() {
                           if (on) {
                             widget.selected.add(pkg);

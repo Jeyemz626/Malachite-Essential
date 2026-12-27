@@ -29,12 +29,13 @@ import 'service_confirmation.dart';
 import 'bottom_feedback.dart';
 import 'slider_style.dart';
 import 'surface_lines.dart';
-import 'audio_hub.dart';
-
 import 'charge_limit_selector.dart';
 
+part 'audio_hub.dart';
+part 'audio_hub_section.dart';
 part 'system_colors.dart';
 part 'per_app_controls.dart';
+part 'global_refresh.dart';
 part 'battery_health.dart';
 part 'game_monitor.dart';
 part 'easter_eggs.dart';
