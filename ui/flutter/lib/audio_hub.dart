@@ -587,6 +587,8 @@ class _AudioHubScreenState extends State<AudioHubScreen>
     );
   }
 
+  String _lastKnownCodecLabel = '';
+
   String get _codecDiagnosticLabel {
     final value = _codecDiagnostic;
 
@@ -625,12 +627,13 @@ class _AudioHubScreenState extends State<AudioHubScreen>
         final other => 'Unknown ($other)',
       };
 
-      return '$codec · $sampleRate · $bits';
+      _lastKnownCodecLabel = '$codec · $sampleRate · $bits';
+      return _lastKnownCodecLabel;
     }
 
     return switch (value) {
       'NOT_REQUESTED' => 'Waiting for a connected audio device',
-      'PENDING' => '',
+      'PENDING' => _lastKnownCodecLabel,
       'TIMEOUT' => 'Codec diagnostic timed out',
       'BACKEND_UNAVAILABLE' => 'Codec backend unavailable',
       final other => 'Codec diagnostic: $other',
