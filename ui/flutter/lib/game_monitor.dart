@@ -38,7 +38,7 @@ class _GameMonitorScreenState extends State<GameMonitorScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _load();
+    _loadSync();
   }
 
   @override
@@ -52,20 +52,36 @@ class _GameMonitorScreenState extends State<GameMonitorScreen>
     if (state == AppLifecycleState.resumed) _load();
   }
 
+  void _applyConfig(Map data) {
+    scale = ((data['scale'] as num?)?.toDouble() ?? 1).clamp(.75, 1.5);
+    details = data['details'] == true;
+    overlayEnabled = data['overlayEnabled'] == true;
+    recordHistory = data['recordHistory'] == true;
+    locked = data['locked'] == true;
+    apps = Map<String, bool>.from(data['apps'] ?? {});
+    positions = {
+      for (final entry in (data['positions'] as Map? ?? {}).entries)
+        entry.key as String: (entry.value as num).toDouble().clamp(0, 1),
+    };
+  }
+
+  void _loadSync() {
+    try {
+      if (file.existsSync()) {
+        final data = jsonDecode(file.readAsStringSync()) as Map;
+        _applyConfig(data);
+      }
+      loaded = true;
+    } catch (_) {
+      error = 'Couldn’t read the saved overlay settings.';
+    }
+  }
+
   Future<void> _load() async {
     try {
       if (await file.exists()) {
         final data = jsonDecode(await file.readAsString()) as Map;
-        scale = ((data['scale'] as num?)?.toDouble() ?? 1).clamp(.75, 1.5);
-        details = data['details'] == true;
-        overlayEnabled = data['overlayEnabled'] == true;
-        recordHistory = data['recordHistory'] == true;
-        locked = data['locked'] == true;
-        apps = Map<String, bool>.from(data['apps'] ?? {});
-        positions = {
-          for (final entry in (data['positions'] as Map? ?? {}).entries)
-            entry.key as String: (entry.value as num).toDouble().clamp(0, 1),
-        };
+        _applyConfig(data);
       }
       loaded = true;
     } catch (_) {

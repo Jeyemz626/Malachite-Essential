@@ -827,6 +827,13 @@ public final class MalachiteActivity extends NativeActivity {
 
     @Override protected void onCreate(Bundle state) {
         current = this;
+        android.view.Window window = getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(
+                new android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK)
+            );
+            window.getDecorView().setBackgroundColor(android.graphics.Color.BLACK);
+        }
         super.onCreate(state);
 
         IntentFilter audioFilter = new IntentFilter(
