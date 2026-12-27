@@ -630,7 +630,7 @@ class _AudioHubScreenState extends State<AudioHubScreen>
 
     return switch (value) {
       'NOT_REQUESTED' => 'Waiting for a connected audio device',
-      'PENDING' => 'Reading active Bluetooth codec...',
+      'PENDING' => '',
       'TIMEOUT' => 'Codec diagnostic timed out',
       'BACKEND_UNAVAILABLE' => 'Codec backend unavailable',
       final other => 'Codec diagnostic: $other',
