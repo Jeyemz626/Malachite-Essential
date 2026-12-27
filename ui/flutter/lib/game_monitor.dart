@@ -1171,7 +1171,11 @@ class _SessionChartState extends State<_SessionChart> {
       ('Battery', 'Battery °C', s.temperatures, colors.primary),
     ];
     final metric = options[selected];
-    final values = metric.$3.where((p) => p.dy.isFinite).map((p) => p.dy);
+    final bool skipZero = selected == 0 || selected == 2;
+    final List<Offset> points = metric.$3
+        .where((p) => p.dy.isFinite && (!skipZero || p.dy > 0))
+        .toList();
+    final values = points.map((p) => p.dy);
     final bounds = values.isEmpty
         ? ''
         : '${values.reduce(math.min).toStringAsFixed(1)} – ${values.reduce(math.max).toStringAsFixed(1)}';
@@ -1211,7 +1215,7 @@ class _SessionChartState extends State<_SessionChart> {
               width: double.infinity,
               height: 108,
               child: CustomPaint(
-                painter: _SessionTrace(metric.$3, s.duration, metric.$4),
+                painter: _SessionTrace(points, s.duration, metric.$4),
               ),
             ),
           ),

@@ -359,19 +359,37 @@ class _AuroraWorld extends CustomPainter {
       const Radius.circular(10),
     );
     canvas.drawRRect(
+      body.inflate(2),
+      Paint()
+        ..color = const Color(0x6600E5FF)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+    );
+    canvas.drawRRect(
+      body,
+      Paint()..color = const Color(0xFF000000),
+    );
+    canvas.drawRRect(
       body,
       Paint()
-        ..shader = const LinearGradient(
-          colors: <Color>[Color(0xFF16C8D7), Color(0xFF374FE0)],
-        ).createShader(body.outerRect),
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..color = const Color(0xAA00E5FF),
     );
     final TextPainter label = TextPainter(
-      text: const TextSpan(
+      text: TextSpan(
         text: 'M',
         style: TextStyle(
-          fontSize: 23,
-          fontWeight: FontWeight.w800,
-          color: Colors.white,
+          fontSize: 22,
+          fontWeight: FontWeight.w900,
+          foreground: Paint()
+            ..shader = const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: <Color>[Color(0xFF80F5FF), Color(0xFF00D4FF)],
+            ).createShader(body.outerRect),
+          shadows: const <Shadow>[
+            Shadow(color: Color(0xCC00E5FF), blurRadius: 8),
+          ],
         ),
       ),
       textDirection: TextDirection.ltr,
