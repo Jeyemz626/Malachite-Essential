@@ -615,9 +615,14 @@ const BYPASS_CHARGING_PATHS: [&str; 2] = [
     "/sys/class/power_supply/battery/bypass_charging",
     "/sys/class/power_supply/battery/bypass_charge",
 ];
-// Fallback for kernels without EVONIX OEM bypass nodes (e.g. Ruyi/Luminaire
-// 6.1 on malachite). Writing 0 clamps to the charger IC's hardware floor
-// (~300 mA), capping charging heat while USB keeps powering the system.
+// Xiaomi smart_chg node (verified on malachite: 3=ON holds battery at 0 mA,
+// 2=OFF resumes normal charging).
+const BYPASS_SMART_CHG_PATH: &str = "/sys/class/power_supply/battery/smart_chg";
+const BYPASS_SMART_CHG_ON: &str = "3";
+const BYPASS_SMART_CHG_OFF: &str = "2";
+// Fallback for kernels without EVONIX OEM bypass or smart_chg nodes. Writing 0
+// clamps to the charger IC's hardware floor (~300 mA), capping charging heat
+// while USB keeps powering the system.
 const BYPASS_CURRENT_CAP_PATH: &str = "/sys/class/power_supply/primary_chg/constant_charge_current";
 const BYPASS_CURRENT_CAP_TARGET_MA: &str = "0";
 const BYPASS_CURRENT_CAP_ACTIVE_MAX_MA: i64 = 350;
@@ -657,6 +662,17 @@ fn bypass_charging_path() -> Option<PathBuf> {
         .find(|path| path.exists())
 }
 
+fn bypass_smart_chg_path() -> Option<PathBuf> {
+    let path = PathBuf::from(BYPASS_SMART_CHG_PATH);
+    path.exists().then_some(path)
+}
+
+fn bypass_smart_chg_active(path: &Path) -> bool {
+    read_trimmed(path)
+        .ok()
+        .is_some_and(|value| value.trim() == BYPASS_SMART_CHG_ON)
+}
+
 fn bypass_current_cap_path() -> Option<PathBuf> {
     let path = PathBuf::from(BYPASS_CURRENT_CAP_PATH);
     path.exists().then_some(path)
@@ -670,7 +686,9 @@ fn bypass_current_cap_active(path: &Path) -> bool {
 }
 
 fn bypass_charging_supported() -> bool {
-    bypass_charging_path().is_some() || bypass_current_cap_path().is_some()
+    bypass_charging_path().is_some()
+        || bypass_smart_chg_path().is_some()
+        || bypass_current_cap_path().is_some()
 }
 
 fn parse_kernel_bool(value: &str) -> Option<bool> {
@@ -689,37 +707,21 @@ fn bypass_charging_state() -> i32 {
             .map(i32::from)
             .unwrap_or(-1);
     }
+    if let Some(path) = bypass_smart_chg_path() {
+        if bypass_smart_chg_active(&path) {
+            return 1;
+        }
+    }
     if let Some(path) = bypass_current_cap_path() {
         return i32::from(bypass_current_cap_active(&path));
+    }
+    if bypass_smart_chg_path().is_some() {
+        return 0;
     }
     -1
 }
 
-fn apply_bypass_charging(enabled: bool) -> Result<(), String> {
-    if let Some(path) = bypass_charging_path() {
-        // The OEM driver restarts its neutral-current observation on a write,
-        // including a repeated enable. Reads, page changes and wake restoration
-        // must not restart that hardware settling interval.
-        if read_trimmed(&path)
-            .ok()
-            .and_then(|value| parse_kernel_bool(&value))
-            == Some(enabled)
-        {
-            return Ok(());
-        }
-        let requested = if enabled { "1" } else { "0" };
-        let readback = write_verified(&path, requested)?;
-        let actual = parse_kernel_bool(&readback)
-            .ok_or_else(|| format!("bypass charging readback is invalid: {readback}"))?;
-        if actual != enabled {
-            return Err(format!(
-                "bypass charging verify failed: requested {}, live {}",
-                i32::from(enabled),
-                i32::from(actual)
-            ));
-        }
-        return Ok(());
-    }
+fn apply_bypass_current_cap(enabled: bool) -> Result<(), String> {
     let path = bypass_current_cap_path()
         .ok_or_else(|| "bypass charging is not supported by this kernel".to_string())?;
     let current = read_trimmed(&path)
@@ -757,6 +759,63 @@ fn apply_bypass_charging(enabled: bool) -> Result<(), String> {
     };
     let _ = write_verified(&path, &restore.to_string())?;
     Ok(())
+}
+
+fn apply_bypass_charging(enabled: bool) -> Result<(), String> {
+    if let Some(path) = bypass_charging_path() {
+        // The OEM driver restarts its neutral-current observation on a write,
+        // including a repeated enable. Reads, page changes and wake restoration
+        // must not restart that hardware settling interval.
+        if read_trimmed(&path)
+            .ok()
+            .and_then(|value| parse_kernel_bool(&value))
+            == Some(enabled)
+        {
+            return Ok(());
+        }
+        let requested = if enabled { "1" } else { "0" };
+        let readback = write_verified(&path, requested)?;
+        let actual = parse_kernel_bool(&readback)
+            .ok_or_else(|| format!("bypass charging readback is invalid: {readback}"))?;
+        if actual != enabled {
+            return Err(format!(
+                "bypass charging verify failed: requested {}, live {}",
+                i32::from(enabled),
+                i32::from(actual)
+            ));
+        }
+        return Ok(());
+    }
+    if let Some(smart_path) = bypass_smart_chg_path() {
+        if enabled {
+            if bypass_smart_chg_active(&smart_path) {
+                return Ok(());
+            }
+            match write_verified(&smart_path, BYPASS_SMART_CHG_ON) {
+                Ok(readback) if readback.trim() == BYPASS_SMART_CHG_ON => return Ok(()),
+                _ => {
+                    // smart_chg failed or did not stick; fall back to 300 mA charge-cap.
+                    return apply_bypass_current_cap(true);
+                }
+            }
+        } else {
+            let mut smart_ok = true;
+            if bypass_smart_chg_active(&smart_path) {
+                smart_ok = write_verified(&smart_path, BYPASS_SMART_CHG_OFF)
+                    .is_ok_and(|readback| readback.trim() == BYPASS_SMART_CHG_OFF);
+            }
+            let cap_result = if bypass_current_cap_path().is_some() {
+                apply_bypass_current_cap(false)
+            } else {
+                Ok(())
+            };
+            if smart_ok || cap_result.is_ok() {
+                return Ok(());
+            }
+            return cap_result;
+        }
+    }
+    apply_bypass_current_cap(enabled)
 }
 
 #[derive(Default)]
