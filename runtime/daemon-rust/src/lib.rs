@@ -801,14 +801,19 @@ fn reconcile_bypass(enabled: bool, threshold: i32, explicit: bool) -> Result<(),
         policy.held,
     )?;
     let transition = desired != policy.held;
+    let retry_backoff = if bypass_charging_path().is_none() && bypass_current_cap_path().is_some() {
+        Duration::from_millis(750)
+    } else {
+        Duration::from_secs(5)
+    };
     if live != i32::from(desired) {
         // Events drive normal transitions. Bound retries of a vendor conflict;
-        // never run a sysfs write loop or restart an unchanged request.
+        // never run a sysfs write loop or restart an unchanged OEM request.
         if !explicit
             && !transition
             && policy
                 .last_write
-                .is_some_and(|time| time.elapsed() < Duration::from_secs(5))
+                .is_some_and(|time| time.elapsed() < retry_backoff)
         {
             return Ok(());
         }
