@@ -791,19 +791,15 @@ fn apply_bypass_charging(enabled: bool) -> Result<(), String> {
             if bypass_smart_chg_active(&smart_path) {
                 return Ok(());
             }
-            match write_verified(&smart_path, BYPASS_SMART_CHG_ON) {
-                Ok(readback) if readback.trim() == BYPASS_SMART_CHG_ON => return Ok(()),
-                _ => {
-                    // smart_chg failed or did not stick; fall back to 300 mA charge-cap.
-                    return apply_bypass_current_cap(true);
-                }
+            if write_verified(&smart_path, BYPASS_SMART_CHG_ON).is_ok() {
+                return Ok(());
             }
+            // smart_chg write failed; fall back to 300 mA charge-cap.
+            return apply_bypass_current_cap(true);
         } else {
-            let mut smart_ok = true;
-            if bypass_smart_chg_active(&smart_path) {
-                smart_ok = write_verified(&smart_path, BYPASS_SMART_CHG_OFF)
-                    .is_ok_and(|readback| readback.trim() == BYPASS_SMART_CHG_OFF);
-            }
+            // Always send smart_chg=2 on OFF in case the kernel does not report
+            // literal "3" on readback while charge-pause is active.
+            let smart_ok = write_verified(&smart_path, BYPASS_SMART_CHG_OFF).is_ok();
             let cap_result = if bypass_current_cap_path().is_some() {
                 apply_bypass_current_cap(false)
             } else {
