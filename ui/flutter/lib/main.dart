@@ -53,7 +53,7 @@ void main() {
   unawaited(MalachiteThemeController.bootstrap());
   WidgetsBinding.instance.addPostFrameCallback((_) {
     // Native startup is already connecting asynchronously. Read that cache
-    // before building the dashboard, without delaying the initial white frame.
+    // before building the dashboard, without delaying the initial black frame.
     MalachiteBackend.instance.start();
     runApp(const MalachiteEssentialApp());
   });
@@ -64,7 +64,7 @@ class _MalachiteLaunchFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const ColoredBox(color: Colors.white);
+    return const ColoredBox(color: Colors.black);
   }
 }
 
