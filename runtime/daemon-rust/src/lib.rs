@@ -936,14 +936,13 @@ fn configure_charge_limit(enabled: Option<bool>, limit: Option<i32>) -> Result<(
 }
 
 fn valid_charging_profile(profile: i32) -> bool {
-    matches!(profile, 0 | 25 | 33 | 65 | 85 | 90)
+    matches!(profile, 0 | 25 | 33 | 45)
 }
 
 fn normalize_charging_profile(profile: i32) -> i32 {
     match profile {
-        // v1.18.x stored the old boost switch as 8. Preserve that intent as
-        // the full Malachite charging tier after upgrading.
-        8 => 90,
+        // Legacy boost (8) and removed Rodin tiers (65/85/90) cap to 45 W on Malachite.
+        8 | 65 | 85 | 90 => 45,
         value if valid_charging_profile(value) => value,
         _ => 0,
     }
@@ -953,9 +952,7 @@ fn charging_profile_fcc_ua(profile: i32) -> Option<i64> {
     match profile {
         25 => Some(6_111_000),
         33 => Some(8_067_000),
-        65 => Some(15_889_000),
-        85 => Some(20_778_000),
-        90 => Some(MALACHITE_MAX_FCC_UA),
+        45 => Some(11_000_000),
         _ => None,
     }
 }
@@ -2636,6 +2633,10 @@ fn read_touch_thp_rate(layout: TouchThpLayout, address: u64) -> Result<u16, Stri
 }
 
 fn write_touch_thp_rate(rate: u16) -> Result<TouchThpLayout, String> {
+    let _ = rate;
+    if cfg!(target_os = "android") {
+        return Err("touch service memory patching is disabled on Malachite".into());
+    }
     if !matches!(rate, 240 | 480) {
         return Err(format!("unsupported Malachite THP rate {rate}"));
     }
@@ -5240,6 +5241,12 @@ pub fn start_background_services() {
     if cfg!(target_os = "android") {
         std::thread::spawn(restore_malachite_settings);
         app_runtime::start();
+        std::thread::spawn(late_boot_restore_loop);
+        std::thread::spawn(maintenance_loop);
+        std::thread::spawn(cpu_frequency_guard);
+        std::thread::spawn(gaming_dynamic_guard);
+        #[cfg(target_os = "android")]
+        std::thread::spawn(charging_power_supply_event_loop);
         return;
     }
     let _ = persisted_state();

@@ -6818,8 +6818,8 @@ class _ChargingModeCardState extends State<_ChargingModeCard> {
                     Text(
                       selected == 0
                           ? 'OEM Adaptive'
-                          : selected == 90
-                          ? '90 W HyperCharge'
+                          : selected == 45
+                          ? '45 W Fast Charge'
                           : '$selected W Charge Limit',
                       style: TextStyle(
                         fontSize: 16,
