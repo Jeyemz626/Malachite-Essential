@@ -861,7 +861,7 @@ fn reconcile_bypass(enabled: bool, threshold: i32, explicit: bool) -> Result<(),
     } else {
         Duration::from_secs(5)
     };
-    if live != i32::from(desired) {
+    if live != i32::from(desired) || (explicit && !desired) {
         // Events drive normal transitions. Bound retries of a vendor conflict;
         // never run a sysfs write loop or restart an unchanged OEM request.
         if !explicit
