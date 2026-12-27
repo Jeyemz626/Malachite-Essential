@@ -615,9 +615,17 @@ const BYPASS_CHARGING_PATHS: [&str; 2] = [
     "/sys/class/power_supply/battery/bypass_charging",
     "/sys/class/power_supply/battery/bypass_charge",
 ];
+// Fallback for kernels without EVONIX OEM bypass nodes (e.g. Ruyi/Luminaire
+// 6.1 on malachite). Writing 0 clamps to the charger IC's hardware floor
+// (~300 mA), capping charging heat while USB keeps powering the system.
+const BYPASS_CURRENT_CAP_PATH: &str = "/sys/class/power_supply/primary_chg/constant_charge_current";
+const BYPASS_CURRENT_CAP_TARGET_MA: &str = "0";
+const BYPASS_CURRENT_CAP_ACTIVE_MAX_MA: i64 = 350;
+const BYPASS_CURRENT_CAP_DEFAULT_MA: i32 = 1000;
 
 static CHARGING_LAST_USB_ONLINE: AtomicI32 = AtomicI32::new(-1);
 static CHARGING_BOOT_RESTORE_DONE: AtomicI32 = AtomicI32::new(0);
+static BYPASS_CAP_SAVED_MA: AtomicI32 = AtomicI32::new(-1);
 
 fn charging_path() -> PathBuf {
     PathBuf::from("/sys/class/power_supply/usb/sic_mode")
@@ -649,6 +657,22 @@ fn bypass_charging_path() -> Option<PathBuf> {
         .find(|path| path.exists())
 }
 
+fn bypass_current_cap_path() -> Option<PathBuf> {
+    let path = PathBuf::from(BYPASS_CURRENT_CAP_PATH);
+    path.exists().then_some(path)
+}
+
+fn bypass_current_cap_active(path: &Path) -> bool {
+    read_trimmed(path)
+        .ok()
+        .and_then(|value| value.parse::<i64>().ok())
+        .is_some_and(|ma| ma <= BYPASS_CURRENT_CAP_ACTIVE_MAX_MA)
+}
+
+fn bypass_charging_supported() -> bool {
+    bypass_charging_path().is_some() || bypass_current_cap_path().is_some()
+}
+
 fn parse_kernel_bool(value: &str) -> Option<bool> {
     match value.trim().to_ascii_lowercase().as_str() {
         "1" | "y" | "yes" | "true" | "on" | "enabled" => Some(true),
@@ -658,37 +682,80 @@ fn parse_kernel_bool(value: &str) -> Option<bool> {
 }
 
 fn bypass_charging_state() -> i32 {
-    bypass_charging_path()
-        .and_then(|path| read_trimmed(path).ok())
-        .and_then(|value| parse_kernel_bool(&value))
-        .map(i32::from)
-        .unwrap_or(-1)
+    if let Some(path) = bypass_charging_path() {
+        return read_trimmed(path)
+            .ok()
+            .and_then(|value| parse_kernel_bool(&value))
+            .map(i32::from)
+            .unwrap_or(-1);
+    }
+    if let Some(path) = bypass_current_cap_path() {
+        return i32::from(bypass_current_cap_active(&path));
+    }
+    -1
 }
 
 fn apply_bypass_charging(enabled: bool) -> Result<(), String> {
-    let path = bypass_charging_path()
-        .ok_or_else(|| "bypass charging is not supported by this kernel".to_string())?;
-    // The OEM driver restarts its neutral-current observation on a write,
-    // including a repeated enable. Reads, page changes and wake restoration
-    // must not restart that hardware settling interval.
-    if read_trimmed(&path)
-        .ok()
-        .and_then(|value| parse_kernel_bool(&value))
-        == Some(enabled)
-    {
+    if let Some(path) = bypass_charging_path() {
+        // The OEM driver restarts its neutral-current observation on a write,
+        // including a repeated enable. Reads, page changes and wake restoration
+        // must not restart that hardware settling interval.
+        if read_trimmed(&path)
+            .ok()
+            .and_then(|value| parse_kernel_bool(&value))
+            == Some(enabled)
+        {
+            return Ok(());
+        }
+        let requested = if enabled { "1" } else { "0" };
+        let readback = write_verified(&path, requested)?;
+        let actual = parse_kernel_bool(&readback)
+            .ok_or_else(|| format!("bypass charging readback is invalid: {readback}"))?;
+        if actual != enabled {
+            return Err(format!(
+                "bypass charging verify failed: requested {}, live {}",
+                i32::from(enabled),
+                i32::from(actual)
+            ));
+        }
         return Ok(());
     }
-    let requested = if enabled { "1" } else { "0" };
-    let readback = write_verified(&path, requested)?;
-    let actual = parse_kernel_bool(&readback)
-        .ok_or_else(|| format!("bypass charging readback is invalid: {readback}"))?;
-    if actual != enabled {
-        return Err(format!(
-            "bypass charging verify failed: requested {}, live {}",
-            i32::from(enabled),
-            i32::from(actual)
-        ));
+    let path = bypass_current_cap_path()
+        .ok_or_else(|| "bypass charging is not supported by this kernel".to_string())?;
+    let current = read_trimmed(&path)
+        .ok()
+        .and_then(|value| value.parse::<i64>().ok())
+        .ok_or_else(|| "primary_chg/constant_charge_current is unreadable".to_string())?;
+    if enabled {
+        if current <= BYPASS_CURRENT_CAP_ACTIVE_MAX_MA {
+            return Ok(());
+        }
+        let _ = BYPASS_CAP_SAVED_MA.compare_exchange(
+            -1,
+            current.clamp(0, i32::MAX as i64) as i32,
+            Ordering::AcqRel,
+            Ordering::Acquire,
+        );
+        let readback = write_verified(&path, BYPASS_CURRENT_CAP_TARGET_MA)?;
+        let actual = readback
+            .parse::<i64>()
+            .map_err(|_| format!("charge-cap readback is invalid: {readback}"))?;
+        if actual > BYPASS_CURRENT_CAP_ACTIVE_MAX_MA {
+            return Err(format!(
+                "charge-cap verify failed: requested {}, live {}",
+                BYPASS_CURRENT_CAP_TARGET_MA, actual
+            ));
+        }
+        return Ok(());
     }
+    if current > BYPASS_CURRENT_CAP_ACTIVE_MAX_MA {
+        return Ok(());
+    }
+    let restore = match BYPASS_CAP_SAVED_MA.swap(-1, Ordering::AcqRel) {
+        saved if saved > BYPASS_CURRENT_CAP_ACTIVE_MAX_MA as i32 => saved,
+        _ => BYPASS_CURRENT_CAP_DEFAULT_MA,
+    };
+    let _ = write_verified(&path, &restore.to_string())?;
     Ok(())
 }
 
@@ -782,7 +849,7 @@ fn configure_bypass(enabled: Option<bool>, threshold: Option<i32>) -> Result<(),
         return Err("invalid bypass threshold".into());
     }
     if threshold_only && !enabled {
-        if bypass_charging_path().is_none() {
+        if !bypass_charging_supported() {
             return Err("bypass charging is not supported by this kernel".into());
         }
         // Selecting a future threshold while OFF must not change hardware.
@@ -6347,11 +6414,17 @@ fn snapshot() -> String {
     let battery_voltage_uv = battery("voltage_now");
     let battery_current_ua = battery("current_now");
     let bypass_live = bypass_charging_state();
-    let bypass_verified = read_trimmed("/sys/class/power_supply/battery/bypass_charging_active")
-        .ok()
-        .and_then(|value| parse_kernel_bool(&value))
-        .map(i32::from)
-        .unwrap_or(-1);
+    let bypass_verified = if bypass_charging_path().is_some() {
+        read_trimmed("/sys/class/power_supply/battery/bypass_charging_active")
+            .ok()
+            .and_then(|value| parse_kernel_bool(&value))
+            .map(i32::from)
+            .unwrap_or(-1)
+    } else if let Some(path) = bypass_current_cap_path() {
+        i32::from(bypass_current_cap_active(&path))
+    } else {
+        -1
+    };
     let bypass_phase = bypass_policy::phase(
         bypass_saved == 1,
         bypass_threshold,
@@ -6408,7 +6481,7 @@ fn snapshot() -> String {
         format!("charging_live_mw={charging_live_mw}"),
         format!(
             "bypass_charging_supported={}",
-            i32::from(bypass_charging_path().is_some())
+            i32::from(bypass_charging_supported())
         ),
         format!("bypass_charging_state={bypass_live}"),
         format!("bypass_charging_saved={bypass_saved}"),
