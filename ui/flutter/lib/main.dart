@@ -4488,8 +4488,8 @@ class HubsScreen extends StatelessWidget {
             ? '$cores · Core topology and clock ranges'
             : 'Core topology and clock ranges';
         final String chargingSummary = battery == '—'
-            ? 'Charging control and power stats'
-            : '$battery · Charging control and power stats';
+            ? 'Charging controls and power stats'
+            : '$battery · Charging controls and power stats';
 
         return MalachiteScrollPage(
           children: <Widget>[
