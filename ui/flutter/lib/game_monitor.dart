@@ -20,8 +20,8 @@ class _GameMonitorScreenState extends State<GameMonitorScreen>
   bool dragging = false;
   double scale = 1;
   bool details = false;
-  bool overlayEnabled = true;
-  bool recordHistory = true;
+  bool overlayEnabled = false;
+  bool recordHistory = false;
   bool landscape = true;
   bool loaded = false;
   String? error;
@@ -58,8 +58,8 @@ class _GameMonitorScreenState extends State<GameMonitorScreen>
         final data = jsonDecode(await file.readAsString()) as Map;
         scale = ((data['scale'] as num?)?.toDouble() ?? 1).clamp(.75, 1.5);
         details = data['details'] == true;
-        overlayEnabled = data['overlayEnabled'] != false;
-        recordHistory = data['recordHistory'] != false;
+        overlayEnabled = data['overlayEnabled'] == true;
+        recordHistory = data['recordHistory'] == true;
         locked = data['locked'] == true;
         apps = Map<String, bool>.from(data['apps'] ?? {});
         positions = {
