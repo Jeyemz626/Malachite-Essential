@@ -1652,14 +1652,14 @@ class _AudioHubScreenState extends State<AudioHubScreen>
         _buildExternalLinkCard(
           icon: Icons.code_rounded,
           title: 'GitHub Repository',
-          subtitle: 'Saan',
+          subtitle: 'Jeyemz626',
           linkCode: 2,
         ),
         const SizedBox(height: 8),
         _buildExternalLinkCard(
           icon: Icons.send_rounded,
           title: 'Telegram',
-          subtitle: 'Saan',
+          subtitle: 'deffnotjeyemzz',
           linkCode: 3,
         ),
         const SizedBox(height: 18),

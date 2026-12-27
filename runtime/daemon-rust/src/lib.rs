@@ -802,7 +802,7 @@ fn reconcile_bypass(enabled: bool, threshold: i32, explicit: bool) -> Result<(),
     )?;
     let transition = desired != policy.held;
     let retry_backoff = if bypass_charging_path().is_none() && bypass_current_cap_path().is_some() {
-        Duration::from_millis(750)
+        Duration::from_millis(250)
     } else {
         Duration::from_secs(5)
     };
