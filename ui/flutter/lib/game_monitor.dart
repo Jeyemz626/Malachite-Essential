@@ -1081,7 +1081,7 @@ class _GameSummary {
   }
 
   Widget view(BuildContext context) {
-    final f = fps.map((v) => v.dy).where((v) => v.isFinite).toList();
+    final f = fps.map((v) => v.dy).where((v) => v.isFinite && v > 0).toList();
     final t = temperatures.map((v) => v.dy).where((v) => v.isFinite).toList();
     final avg = f.isEmpty ? double.nan : f.reduce((a, b) => a + b) / f.length;
     final deviation = f.isEmpty

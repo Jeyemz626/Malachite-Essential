@@ -5386,9 +5386,9 @@ class _MalachiteAppEmblem extends StatelessWidget {
         borderRadius: BorderRadius.circular(size * 0.24),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: const Color(0xFF0066FF).withValues(alpha: 0.28),
-            blurRadius: 16,
-            spreadRadius: -2,
+            color: const Color(0xFF00E5FF).withValues(alpha: 0.38),
+            blurRadius: 22,
+            spreadRadius: -1,
             offset: const Offset(0, 4),
           ),
           const BoxShadow(
