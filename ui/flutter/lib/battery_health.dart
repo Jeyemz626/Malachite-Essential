@@ -9,12 +9,48 @@ class BatteryHealthScreen extends StatefulWidget {
 }
 
 class _BatteryHealthScreenState extends State<BatteryHealthScreen> {
+  static Map<String, dynamic>? _lastDetails;
+  static File get _cacheFile => File(
+    '${Directory.systemTemp.parent.path}/files/battery-health-cache.json',
+  );
+
   late Future<dynamic> _details;
+
+  static void _loadCacheSync() {
+    if (_lastDetails != null) return;
+    try {
+      final file = _cacheFile;
+      if (file.existsSync()) {
+        final decoded = jsonDecode(file.readAsStringSync());
+        if (decoded is Map) {
+          _lastDetails = Map<String, dynamic>.from(decoded);
+        }
+      }
+    } catch (_) {}
+  }
+
+  static void _saveCache(Map<String, dynamic> data) {
+    try {
+      final file = _cacheFile;
+      file.parent.createSync(recursive: true);
+      final temp = File('${file.path}.tmp');
+      temp.writeAsStringSync(jsonEncode(data));
+      temp.renameSync(file.path);
+    } catch (_) {}
+  }
 
   @override
   void initState() {
     super.initState();
-    _details = PerAppBackend.instance.command('GET battery.health');
+    _loadCacheSync();
+    _details = PerAppBackend.instance.command('GET battery.health').then((res) {
+      if (res is Map) {
+        final copy = Map<String, dynamic>.from(res);
+        _lastDetails = copy;
+        _saveCache(copy);
+      }
+      return res;
+    });
   }
 
   String _capacityHealth(dynamic details) {
@@ -72,6 +108,7 @@ class _BatteryHealthScreenState extends State<BatteryHealthScreen> {
     final ColorScheme colors = Theme.of(context).colorScheme;
     return FutureBuilder<dynamic>(
       future: _details,
+      initialData: _lastDetails,
       builder: (BuildContext context, AsyncSnapshot<dynamic> detailState) =>
           StreamBuilder<MalachiteBackendSnapshot>(
             stream: MalachiteBackend.instance.snapshots,
@@ -80,18 +117,35 @@ class _BatteryHealthScreenState extends State<BatteryHealthScreen> {
                 AsyncSnapshot<MalachiteBackendSnapshot> state) {
               final MalachiteBackendSnapshot s =
                   state.data ?? MalachiteBackend.instance.latest;
+              final bool loadingDetails =
+                  detailState.connectionState != ConnectionState.done &&
+                  detailState.data == null;
+              if (detailState.connectionState == ConnectionState.done &&
+                  detailState.data is Map) {
+                _lastDetails = Map<String, dynamic>.from(
+                  detailState.data as Map,
+                );
+              }
               final dynamic details = detailState.data is Map
                   ? detailState.data
                   : <String, dynamic>{};
               final String level = s.batteryCapacity >= 0
                   ? '${s.batteryCapacity}%'
-                  : 'Unavailable';
+                  : '—';
               final String healthPercent = detailState.hasError
                   ? 'Unavailable'
-                  : _capacityHealth(details);
-              final String cycles = '${details['cycleCount'] ?? 'NA'}';
-              final String full = '${details['chargeFull'] ?? 'NA'}';
-              final String design = '${details['chargeFullDesign'] ?? 'NA'}';
+                  : loadingDetails
+                      ? '—'
+                      : _capacityHealth(details);
+              final String cycles = loadingDetails
+                  ? '—'
+                  : '${details['cycleCount'] ?? 'NA'}';
+              final String full = loadingDetails
+                  ? '—'
+                  : '${details['chargeFull'] ?? 'NA'}';
+              final String design = loadingDetails
+                  ? '—'
+                  : '${details['chargeFullDesign'] ?? 'NA'}';
 
               return MalachiteScrollPage(
                 children: <Widget>[
