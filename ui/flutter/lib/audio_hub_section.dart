@@ -46,7 +46,7 @@ class _AudioHubSectionScreenState extends State<AudioHubSectionScreen> {
                 accent: const Color(0xFF8B9CFF),
                 title: 'Bluetooth audio',
                 subtitle: 'Device connection, codecs and saved profiles',
-                onTap: () => widget.onOpen(MalachiteScreen.bluetoothAudio),
+                onTap: () => widget.onOpen(MalachiteScreen.audioHub),
               ),
             ],
           ),

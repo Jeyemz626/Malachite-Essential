@@ -30,6 +30,10 @@ import 'bottom_feedback.dart';
 import 'slider_style.dart';
 import 'surface_lines.dart';
 import 'charge_limit_selector.dart';
+import 'backend/audio_backend.dart';
+import 'backend/audio_codec_capabilities.dart';
+import 'backend/audio_ldac_quality.dart';
+import 'backend/audio_device_profile.dart';
 
 part 'audio_hub.dart';
 part 'audio_hub_section.dart';
