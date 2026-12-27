@@ -6425,16 +6425,35 @@ fn snapshot() -> String {
     } else {
         -1
     };
-    let bypass_phase = bypass_policy::phase(
-        bypass_saved == 1,
-        bypass_threshold,
-        battery("capacity").parse().ok(),
-        usb("online").parse().unwrap_or(-1),
-        bypass_live,
-        bypass_verified,
-        battery_current_ua.parse().ok(),
-        BYPASS_POLICY_ERROR.load(Ordering::Acquire) == 1,
-    );
+    let bypass_using_cap =
+        bypass_charging_path().is_none() && bypass_current_cap_path().is_some();
+    let bypass_online = usb("online").parse().unwrap_or(-1);
+    let bypass_current_ua = battery_current_ua.parse::<i64>().ok();
+    let bypass_error = BYPASS_POLICY_ERROR.load(Ordering::Acquire) == 1;
+    let bypass_phase = if bypass_using_cap
+        && bypass_saved == 1
+        && !bypass_error
+        && bypass_online == 1
+        && bypass_live == 1
+        && bypass_verified == 1
+    {
+        match bypass_current_ua {
+            Some(current) if current.abs() <= 450_000 => 4,
+            Some(_) => 3,
+            None => 4,
+        }
+    } else {
+        bypass_policy::phase(
+            bypass_saved == 1,
+            bypass_threshold,
+            battery("capacity").parse().ok(),
+            bypass_online,
+            bypass_live,
+            bypass_verified,
+            bypass_current_ua,
+            bypass_error,
+        )
+    };
     let charging_live_mw = battery_voltage_uv
         .parse::<i64>()
         .ok()
