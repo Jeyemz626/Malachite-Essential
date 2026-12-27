@@ -2000,7 +2000,7 @@ unsafe fn present_launch_background(state: *mut HostState, window: *mut ANativeW
 
     unsafe {
         glViewport(0, 0, width, height);
-        glClearColor(1.0, 1.0, 1.0, 1.0);
+        glClearColor(0.0, 0.0, 0.0, 1.0);
         glClear(GL_COLOR_BUFFER_BIT);
     }
 
@@ -2010,7 +2010,7 @@ unsafe fn present_launch_background(state: *mut HostState, window: *mut ANativeW
             != EGL_FALSE;
 
     if presented && cleared {
-        log_str("LAUNCH_BACKGROUND=PASS renderer=EGL color=white");
+        log_str("LAUNCH_BACKGROUND=PASS renderer=EGL color=black");
     } else {
         log_str(&format!(
             "LAUNCH_BACKGROUND=FAIL stage=present presented={presented} cleared={cleared} error={}",
