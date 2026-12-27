@@ -2633,10 +2633,6 @@ fn read_touch_thp_rate(layout: TouchThpLayout, address: u64) -> Result<u16, Stri
 }
 
 fn write_touch_thp_rate(rate: u16) -> Result<TouchThpLayout, String> {
-    let _ = rate;
-    if cfg!(target_os = "android") {
-        return Err("touch service memory patching is disabled on Malachite".into());
-    }
     if !matches!(rate, 240 | 480) {
         return Err(format!("unsupported Malachite THP rate {rate}"));
     }
