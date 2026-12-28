@@ -6375,17 +6375,23 @@ class _ChargingBatteryCard extends StatelessWidget {
       return 'Direct power · Battery charging paused';
     }
     if (MalachiteBackend.instance.bypassChargingEnabled) {
+      final double? currentA = snapshot.batteryCurrentA;
+      final bool nearZero = currentA != null && currentA.abs() <= 0.05;
       switch (MalachiteBackend.instance.bypassPhase) {
         case 1:
           return 'Charging to ${MalachiteBackend.instance.bypassThreshold}%';
         case 3:
           return 'Charge pause requested · Power settling';
         case 5:
-          return 'Bypass control unavailable';
+          return nearZero
+              ? 'Direct power · Battery charging paused'
+              : 'Bypass control unavailable';
         case 6:
           return 'Battery supplementing adapter power';
         case 7:
-          return 'Charging detected · Bypass not confirmed';
+          return nearZero
+              ? 'Direct power · Battery charging paused'
+              : 'Charging detected · Bypass not confirmed';
       }
     }
     switch (snapshot.batteryStatus) {
