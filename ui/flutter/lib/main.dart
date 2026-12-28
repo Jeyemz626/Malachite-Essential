@@ -80,6 +80,7 @@ enum MalachiteScreen {
   cpuControl,
   advancedConfiguration,
   resolution,
+  globalRefresh,
   diagnostics,
   zramSwap,
   maliGpu,
@@ -115,6 +116,8 @@ extension MalachiteScreenName on MalachiteScreen {
         return 'Advanced Configuration';
       case MalachiteScreen.resolution:
         return 'Resolution';
+      case MalachiteScreen.globalRefresh:
+        return 'Global Refresh Rate';
       case MalachiteScreen.diagnostics:
         return 'Diagnostics';
       case MalachiteScreen.zramSwap:
@@ -850,6 +853,8 @@ class _MalachiteShellState extends State<MalachiteShell>
         return AdvancedConfigurationScreen(onBack: _back);
       case MalachiteScreen.resolution:
         return ResolutionScreen(onBack: _back);
+      case MalachiteScreen.globalRefresh:
+        return GlobalRefreshScreen(onBack: _back);
       case MalachiteScreen.diagnostics:
         return DiagnosticsScreen(onBack: _back);
       case MalachiteScreen.zramSwap:
@@ -4578,6 +4583,14 @@ class HubsScreen extends StatelessWidget {
                 accent: const Color(0xFFB087FF),
                 child: Column(
                   children: <Widget>[
+                    _HubControlRow(
+                      title: 'Global Refresh Rate',
+                      subtitle: 'Set the refresh rate for the whole system UI',
+                      icon: Icons.screen_rotation_rounded,
+                      accent: const Color(0xFF7B9CFF),
+                      onTap: () => onOpen(MalachiteScreen.globalRefresh),
+                    ),
+                    const _HubControlDivider(),
                     _HubControlRow(
                       title: 'Touch Response',
                       subtitle: '$touchMode · Sampling and instant boost',

@@ -517,6 +517,8 @@ pub unsafe extern "C" fn malachite_backend_app_controls_exchange(
         return -1;
     };
     if !(command == "GET battery.health"
+        || command == "GET global.refresh"
+        || command.starts_with("SET global.refresh ")
         || command == "GET tuning.capabilities"
         || valid_dynamic_tuning_command(command)
         || command == "GET app.controls"
