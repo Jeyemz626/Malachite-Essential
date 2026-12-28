@@ -5990,7 +5990,10 @@ class _BypassChargingCardState extends State<_BypassChargingCard> {
       1 => 'CHARGING TO THRESHOLD',
       2 => 'ARMED',
       4 when _directPowerConfirmed => 'DIRECT POWER',
-      5 => 'POWER SETTLING',
+      5 =>
+        (snapshot.batteryCurrentA != null && snapshot.batteryCurrentA! > 0.05)
+            ? 'CHARGING DETECTED'
+            : 'POWER SETTLING',
       6 => 'BATTERY ASSIST',
       7 => 'CHARGING DETECTED',
       _ => 'POWER SETTLING',
@@ -6385,6 +6388,8 @@ class _ChargingBatteryCard extends StatelessWidget {
         case 5:
           return nearZero
               ? 'Direct power · Battery charging paused'
+              : (currentA != null && currentA > 0.05)
+              ? 'Charging detected · Bypass not confirmed'
               : 'Charge pause requested · Power settling';
         case 6:
           return 'Battery supplementing adapter power';
@@ -6538,7 +6543,9 @@ class _ChargingBatteryCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${_status()} · ${_health()}',
+                      (bypassEnabled && <int>{3, 5, 7}.contains(bypassPhase))
+                          ? _status()
+                          : '${_status()} · ${_health()}',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
