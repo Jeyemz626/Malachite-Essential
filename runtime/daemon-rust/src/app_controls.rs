@@ -51,6 +51,8 @@ pub(super) enum Control {
     CpuGovernor(u8),
     CpuCores,
     ResolutionScale,
+    /// OEM thermal policy selected only while this app owns the foreground.
+    Thermal,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -67,6 +69,7 @@ pub(super) enum Target {
     CpuCores(u8),
     /// Percentage from 10..=100 in steps of 5 (100 = no downscale).
     ResolutionScale(u8),
+    Thermal(i32),
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -91,6 +94,7 @@ pub(super) struct Capabilities {
     pub cpu_frequencies: BTreeMap<u8, BTreeSet<u32>>,
     pub cpu_governors: BTreeMap<u8, BTreeSet<String>>,
     pub manual_cores: bool,
+    pub thermal: bool,
 }
 
 impl Capabilities {
@@ -115,11 +119,24 @@ impl Capabilities {
                 (Control::ResolutionScale, Target::ResolutionScale(pct)) => {
                     (10..=100).contains(pct) && pct % 5 == 0
                 }
+                (Control::Thermal, Target::Thermal(mode)) => {
+                    self.thermal && matches!(*mode, 0 | 5 | 7 | 16 | 18 | 19)
+                }
                 _ => false,
             };
             if !supported {
                 return Err(format!("unsupported per-app control: {control:?}"));
             }
+        }
+        let owns_thermal = profile.controls.contains_key(&Control::Thermal);
+        let owns_cpu_range = profile
+            .controls
+            .keys()
+            .any(|control| matches!(control, Control::CpuRange(_)));
+        if owns_thermal && owns_cpu_range {
+            return Err(
+                "Thermal profiles cannot be combined with custom CPU frequency ranges because both use the OEM thermal policy node".into(),
+            );
         }
         Ok(())
     }
@@ -150,7 +167,7 @@ impl Profile {
     pub fn parse(value: &Value) -> Result<Self, String> {
         fields(
             value,
-            &["enabled", "touch", "refresh", "gpu", "cpu", "cores", "resolutionScale"],
+            &["enabled", "touch", "refresh", "gpu", "cpu", "cores", "resolutionScale", "thermal"],
         )?;
         let mut profile = Self {
             enabled: boolean(value, "enabled")?,
@@ -180,6 +197,13 @@ impl Profile {
                 _ => return Err(format!("invalid {key}")),
             };
             profile.controls.insert(control, target);
+        }
+        if let Some(thermal) = value.get("thermal").filter(|v| !v.is_null()) {
+            let mode = thermal
+                .as_i64()
+                .filter(|mode| matches!(*mode, 0 | 5 | 7 | 16 | 18 | 19))
+                .ok_or("invalid per-app thermal profile")? as i32;
+            profile.controls.insert(Control::Thermal, Target::Thermal(mode));
         }
         if let Some(cpu) = value.get("cpu").filter(|v| !v.is_null()) {
             fields(cpu, &["0", "4", "7"])?;
@@ -242,6 +266,7 @@ impl Profile {
                 (Control::ResolutionScale, Target::ResolutionScale(v)) => {
                     value["resolutionScale"] = json!(v)
                 }
+                (Control::Thermal, Target::Thermal(v)) => value["thermal"] = json!(v),
                 (Control::CpuRange(policy), Target::CpuRange { min, max }) => {
                     let key = policy.to_string();
                     if value.get("cpu").is_none() {

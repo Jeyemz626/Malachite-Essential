@@ -72,6 +72,7 @@ fn key(control: &Control) -> String {
         Control::Refresh => "refresh".into(),
         Control::CpuCores => "cores".into(),
         Control::ResolutionScale => "resolutionScale".into(),
+        Control::Thermal => "thermal".into(),
         Control::CpuRange(p) => format!("range{p}"),
         Control::CpuGovernor(p) => format!("governor{p}"),
     }
@@ -83,6 +84,7 @@ fn control(key: &str) -> Option<Control> {
         "refresh" => Some(Control::Refresh),
         "cores" => Some(Control::CpuCores),
         "resolutionScale" => Some(Control::ResolutionScale),
+        "thermal" => Some(Control::Thermal),
         _ => [0, 4, 7].into_iter().find_map(|p| {
             if key == format!("range{p}") {
                 Some(Control::CpuRange(p))
@@ -208,6 +210,22 @@ struct Adapter {
     package: Option<String>,
 }
 impl Adapter {
+    fn read_thermal_sconfig_raw() -> Result<i32, String> {
+        read_trimmed(MI_THERMAL_SCONFIG)
+            .map_err(|error| format!("OEM thermal mode read: {error}"))?
+            .parse::<i32>()
+            .map_err(|error| format!("OEM thermal mode parse: {error}"))
+    }
+    fn active_thermal_baseline() -> Option<i32> {
+        let entries = originals().lock().ok()?;
+        if let Some(saved) = entries.get("thermal") {
+            return saved.live.as_i64().map(|value| value as i32);
+        }
+        let (_, saved) = entries.iter().find(|(name, _)| name.starts_with("range"))?;
+        service_control::original(MI_THERMAL_SCONFIG)
+            .and_then(|value| value.as_str().and_then(|raw| raw.parse::<i32>().ok()))
+            .or_else(|| saved.live.get(2).and_then(Value::as_i64).map(|value| value as i32))
+    }
     fn new() -> Self {
         Self {
             captured: BTreeMap::new(),
@@ -233,8 +251,15 @@ impl Hardware for Adapter {
             Control::CpuRange(p) => json!([
                 read_cpu_cluster_limit(*p as i32, "scaling_min_freq")?,
                 read_cpu_cluster_limit(*p as i32, "scaling_max_freq")?,
-                read_mi_thermal_config_mode().unwrap_or(-1)
+                match Adapter::active_thermal_baseline() {
+                    Some(mode) => mode,
+                    None => read_mi_thermal_config_mode().unwrap_or(-1),
+                }
             ]),
+            Control::Thermal => json!(match Adapter::active_thermal_baseline() {
+                Some(mode) => mode,
+                None => Adapter::read_thermal_sconfig_raw()?,
+            }),
             Control::CpuGovernor(p) => json!(read_trimmed(format!(
                 "/sys/devices/system/cpu/cpufreq/policy{p}/scaling_governor"
             ))?),
@@ -298,12 +323,27 @@ impl Hardware for Adapter {
                 // so it is already active before the app cold-launches.
                 Ok(())
             }
+            (Control::Thermal, Target::Thermal(mode)) => write_mi_thermal_config_mode(*mode),
             _ => Err("invalid per-app target".into()),
         }
     }
     fn restore(&mut self, c: &Control, saved: &Saved) -> Result<(), String> {
         let _temporary = Temporary::begin();
         match c {
+            Control::Thermal => {
+                let original = saved
+                    .live
+                    .as_i64()
+                    .ok_or("missing original OEM thermal mode")? as i32;
+                write_mi_thermal_config_mode(original)
+                    .map_err(|error| format!("OEM thermal mode restore: {error}"))?;
+                let actual = Adapter::read_thermal_sconfig_raw()?;
+                if actual != original {
+                    return Err(format!(
+                        "OEM thermal mode restore mismatch: requested {original}, live {actual}"
+                    ));
+                }
+            }
             Control::Touch => set_touch_profile(saved.state.touch.max(0))?,
             Control::Gpu => {
                 apply_performance_profile(saved.state.perf.max(0))?;
@@ -682,6 +722,7 @@ fn capabilities() -> Result<Capabilities, String> {
         );
     }
     caps.manual_cores = Path::new("/sys/devices/system/cpu/cpu1/online").exists();
+    caps.thermal = Path::new(MI_THERMAL_SCONFIG).exists();
     Ok(caps)
 }
 fn capabilities_json() -> Result<Value, String> {
@@ -691,7 +732,7 @@ fn capabilities_json() -> Result<Value, String> {
         cpu[p.to_string()] = json!({"frequencies":caps.cpu_frequencies.get(&p),"governors":caps.cpu_governors.get(&p)});
     }
     Ok(
-        json!({"touch":caps.touch,"gpu":caps.gpu,"refresh":caps.refresh,"cpu":cpu,"cores":caps.manual_cores}),
+        json!({"touch":caps.touch,"gpu":caps.gpu,"refresh":caps.refresh,"cpu":cpu,"cores":caps.manual_cores,"thermal":caps.thermal}),
     )
 }
 pub(super) fn foreground() -> Result<Option<App>, String> {

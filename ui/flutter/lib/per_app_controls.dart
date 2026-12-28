@@ -1122,6 +1122,44 @@ class _PerAppEditorState extends State<_PerAppEditor> {
           ),
         ),
         const SizedBox(height: 14),
+        if (widget.capabilities['thermal'] == true) ...<Widget>[
+          SurfaceCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const _PerAppSectionTitle(
+                  title: 'Thermal',
+                  icon: Icons.thermostat_rounded,
+                  accent: Color(0xFFFFA45B),
+                ),
+                const SizedBox(height: 14),
+                _choice(
+                  'Thermal profile',
+                  _draft['thermal'],
+                  const <String, String>{
+                    '5': 'Battery saver',
+                    '7': 'Social media',
+                    '16': 'Camera',
+                    '0': 'Balance',
+                    '19': 'Light gaming',
+                    '18': 'Heavy gaming',
+                  },
+                  (String? value) =>
+                      _set('thermal', value == null ? null : int.parse(value)),
+                ),
+                Text(
+                  'Applies the selected OEM thermal policy only while this app is in focus. Follow global leaves the system policy untouched. OEM mode 6 is not offered because it is a no-limits mode that removes stock CPU thermal algorithms. Thermal profiles cannot be combined with custom per-app CPU frequency ranges because both use the same OEM thermal control.',
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontSize: 11,
+                    height: 1.45,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+        ],
         SurfaceCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
