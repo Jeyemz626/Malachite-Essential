@@ -5990,7 +5990,7 @@ class _BypassChargingCardState extends State<_BypassChargingCard> {
       1 => 'CHARGING TO THRESHOLD',
       2 => 'ARMED',
       4 when _directPowerConfirmed => 'DIRECT POWER',
-      5 => 'CONTROL UNAVAILABLE',
+      5 => 'POWER SETTLING',
       6 => 'BATTERY ASSIST',
       7 => 'CHARGING DETECTED',
       _ => 'POWER SETTLING',
@@ -6385,7 +6385,7 @@ class _ChargingBatteryCard extends StatelessWidget {
         case 5:
           return nearZero
               ? 'Direct power · Battery charging paused'
-              : 'Bypass control unavailable';
+              : 'Charge pause requested · Power settling';
         case 6:
           return 'Battery supplementing adapter power';
         case 7:
