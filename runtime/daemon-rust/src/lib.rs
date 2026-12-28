@@ -1164,6 +1164,10 @@ fn maintain_charging_state(
         return Ok(());
     }
 
+    // Clear any stuck smart_chg / charge-cap state automatically on USB plug-in
+    // when bypass charging is OFF, before applying the active charging profile.
+    let _ = apply_bypass_charging(false);
+
     if profile != 0 {
         apply_charging_profile(profile)?;
     }

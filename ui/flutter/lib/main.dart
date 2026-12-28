@@ -6442,11 +6442,14 @@ class _ChargingBatteryCard extends StatelessWidget {
     final ColorScheme colors = Theme.of(context).colorScheme;
     final bool bypassEnabled = MalachiteBackend.instance.bypassChargingEnabled;
     final int bypassPhase = MalachiteBackend.instance.bypassPhase;
+    final double? currentA = snapshot.batteryCurrentA;
+    final bool nearZero = currentA != null && currentA.abs() <= 0.05;
     final bool isBypass =
         snapshot.ready &&
         snapshot.serviceEnabled &&
         bypassEnabled &&
-        bypassPhase == 4;
+        (bypassPhase == 4 ||
+            ((bypassPhase == 5 || bypassPhase == 7) && nearZero));
     final bool isCharging =
         snapshot.batteryStatus == 1 &&
         !isBypass &&

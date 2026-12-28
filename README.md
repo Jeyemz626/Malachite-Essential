@@ -216,6 +216,7 @@ ui/flutter/             Flutter AOT interface
 
 - **[NEESCHAL-3](https://github.com/NEESCHAL-3/Rodin-Essential)** — Original `Rodin-Essential` codebase, hardware-control suite, and EVONIX bypass interface.
 - **[Chandan977808](https://github.com/Chandan977808/Duchamp-Essential)** — `Duchamp-Essential` updated Game Monitor, Audio Hub, and UI polish.
+- **[chainonyourdoor](https://github.com/chainonyourdoor)** — Kernel used with Malachite Essential.
 
 ## License
 
