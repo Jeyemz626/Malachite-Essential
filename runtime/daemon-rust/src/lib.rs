@@ -610,7 +610,9 @@ fn write_verified(path: &Path, value: &str) -> Result<String, String> {
     read_trimmed(path)
 }
 
-const MALACHITE_MAX_FCC_UA: i64 = 22_000_000;
+// Fallback 45 W ceiling used only if no stock FCC value was captured before override.
+const MALACHITE_MAX_FCC_UA: i64 = 11_000_000;
+static SAVED_STOCK_FCC_UA: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
 const BYPASS_CHARGING_PATHS: [&str; 2] = [
     "/sys/class/power_supply/battery/bypass_charging",
     "/sys/class/power_supply/battery/bypass_charge",
@@ -1109,7 +1111,11 @@ fn apply_charging_profile(profile: i32) -> Result<(), String> {
         // the ROM and charger controller. This does not touch thermal_remove,
         // JEITA, OVP/OCP, or any charger-IC emergency protection.
         let _ = write_charging_if_present(&charging_path(), "0")?;
-        let _ = write_verified(&fcc_path, &MALACHITE_MAX_FCC_UA.to_string())?;
+        let restore_ua = match SAVED_STOCK_FCC_UA.load(Ordering::Acquire) {
+            v if v > 0 => v,
+            _ => MALACHITE_MAX_FCC_UA,
+        };
+        let _ = write_verified(&fcc_path, &restore_ua.to_string())?;
         CHARGING_LAST_USB_ONLINE.store(
             usb("online").parse::<i32>().unwrap_or(-1),
             Ordering::Release,
@@ -1119,6 +1125,19 @@ fn apply_charging_profile(profile: i32) -> Result<(), String> {
 
     let target = charging_profile_fcc_ua(profile)
         .ok_or_else(|| "charging profile has no FCC mapping".to_string())?;
+
+    if SAVED_STOCK_FCC_UA.load(Ordering::Acquire) == 0 {
+        if let Some(current) = read_i64(&fcc_path) {
+            if current > 0 {
+                let _ = SAVED_STOCK_FCC_UA.compare_exchange(
+                    0,
+                    current,
+                    Ordering::AcqRel,
+                    Ordering::Acquire,
+                );
+            }
+        }
+    }
 
     // Establish the current ceiling before requesting Xiaomi's authenticated
     // fast-charge path. A lower immediate readback is valid battery/charger
@@ -7158,7 +7177,7 @@ fn handle_enabled_command(line: &str) -> String {
     let result: Result<(), String> = if let Some(arg) = cmd.strip_prefix("SET charging ") {
         let value = match arg.trim() {
             "standard" | "adaptive" => 0,
-            "boost" => 90,
+            "boost" => 45,
             raw => match raw.parse::<i32>() {
                 Ok(value) => value,
                 Err(_) => return "ERR invalid charging profile".into(),
@@ -7693,23 +7712,28 @@ com.jeyemz.malachite.essential 10228 0 /data/user/0/com.jeyemz.malachite.essenti
         assert!(valid_charging_profile(0));
         assert!(valid_charging_profile(25));
         assert!(valid_charging_profile(33));
-        assert!(valid_charging_profile(65));
-        assert!(valid_charging_profile(85));
-        assert!(valid_charging_profile(90));
+        assert!(valid_charging_profile(45));
+        assert!(!valid_charging_profile(65));
+        assert!(!valid_charging_profile(85));
+        assert!(!valid_charging_profile(90));
         assert!(!valid_charging_profile(8));
         assert!(!valid_charging_profile(100));
 
         assert_eq!(charging_profile_fcc_ua(0), None);
         assert_eq!(charging_profile_fcc_ua(25), Some(6_111_000));
         assert_eq!(charging_profile_fcc_ua(33), Some(8_067_000));
-        assert_eq!(charging_profile_fcc_ua(65), Some(15_889_000));
-        assert_eq!(charging_profile_fcc_ua(85), Some(20_778_000));
-        assert_eq!(charging_profile_fcc_ua(90), Some(22_000_000));
+        assert_eq!(charging_profile_fcc_ua(45), Some(11_000_000));
+        assert_eq!(charging_profile_fcc_ua(65), None);
+        assert_eq!(charging_profile_fcc_ua(85), None);
+        assert_eq!(charging_profile_fcc_ua(90), None);
     }
 
     #[test]
-    fn migrates_the_legacy_boost_switch_to_the_full_90_watt_profile() {
-        assert_eq!(normalize_charging_profile(8), 90);
+    fn migrates_legacy_boost_and_removed_tiers_to_45_watts() {
+        assert_eq!(normalize_charging_profile(8), 45);
+        assert_eq!(normalize_charging_profile(65), 45);
+        assert_eq!(normalize_charging_profile(85), 45);
+        assert_eq!(normalize_charging_profile(90), 45);
         assert_eq!(normalize_charging_profile(33), 33);
         assert_eq!(normalize_charging_profile(-1), 0);
     }
