@@ -9222,6 +9222,7 @@ class _CpuFrequencyCardState extends State<_CpuFrequencyCard> {
   int _maximumMhz = -1;
   bool _exactLock = false;
   bool _dirty = false;
+  bool _syncedOemOnce = false;
 
   @override
   void initState() {
@@ -9256,12 +9257,20 @@ class _CpuFrequencyCardState extends State<_CpuFrequencyCard> {
     if (widget.availableMhz.isEmpty || (_dirty && !force)) return;
 
     final bool custom = widget.targetMinMhz > 0 && widget.targetMaxMhz > 0;
-    final int requestedMin =
-        custom ? widget.targetMinMhz : widget.availableMhz.first;
-    final int requestedMax =
-        custom ? widget.targetMaxMhz : widget.availableMhz.last;
-    _minimumMhz = _nearestAvailable(requestedMin);
-    _maximumMhz = _nearestAvailable(requestedMax);
+    if (!custom) {
+      if (_syncedOemOnce && !force) return;
+      final int requestedMin =
+          widget.liveMinMhz > 0 ? widget.liveMinMhz : widget.availableMhz.first;
+      final int requestedMax =
+          widget.liveMaxMhz > 0 ? widget.liveMaxMhz : widget.availableMhz.last;
+      _minimumMhz = _nearestAvailable(requestedMin);
+      _maximumMhz = _nearestAvailable(requestedMax);
+      _syncedOemOnce = true;
+    } else {
+      _syncedOemOnce = false;
+      _minimumMhz = _nearestAvailable(widget.targetMinMhz);
+      _maximumMhz = _nearestAvailable(widget.targetMaxMhz);
+    }
 
     if (_minimumMhz > _maximumMhz) {
       final int swap = _minimumMhz;
