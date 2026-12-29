@@ -530,7 +530,7 @@ pub extern "C" fn malachite_host_haptic_ready() -> i32 {
 pub fn malachite_host_open_url_jni(code: i32) -> bool {
     let url = match code {
         0 => "https://github.com/Jeyemz626/Malachite-Essential",
-        1 => "https://t.me/deffnotjeyemzz",
+        1 => "https://t.me/Jeyemz1005",
         2 => "https://github.com/EricDark231",
         3 => "https://t.me/EricDark231",
         _ => return false,

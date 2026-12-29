@@ -5324,8 +5324,8 @@ class SupportScreen extends StatelessWidget {
         // Telegram Card
         _CommunityCard(
           title: 'Telegram Account',
-          subtitle: 't.me/deffnotjeyemzz',
-          badge: 'deffnotjeyemzz',
+          subtitle: 't.me/Jeyemz1005',
+          badge: 'Jeyemz1005',
           iconWidget: Icon(Icons.send_rounded, color: colors.primary, size: 21),
           accent: colors.primary,
           onTap: () => _openLink(1),

@@ -1662,7 +1662,7 @@ class _AudioHubScreenState extends State<AudioHubScreen>
         _buildExternalLinkCard(
           icon: Icons.send_rounded,
           title: 'Telegram',
-          subtitle: 'deffnotjeyemzz',
+          subtitle: 'Jeyemz1005',
           linkCode: 1,
         ),
         const SizedBox(height: 18),
