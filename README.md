@@ -32,30 +32,40 @@ installer and are not supported by this module.
 ## Main features
 
 - Four persistent GPU performance profiles with live hardware readback.
+
 - Mali devfreq range, governor, GED boost, power-policy, and OPP controls.
-- CPU core mask, independent cluster governors, and validated per-cluster
-  minimum/maximum or sustained exact-lock controls sourced from the live kernel
-  OPP table.
-- Touch profiles for 240 Hz native timing, 480 Hz native timing, and the one-millisecond Android output stream
-  (`1000 Hz`) resampled from the native 480 Hz.
-- Xiaomi touch/display AIDL integration, color modes, expert calibration,
-  sunlight mode, HDR/video controls, resolution, and density controls.
+
+- CPU core mask, independent cluster governors, and validated per-cluster minimum/maximum or sustained exact-lock controls sourced from the live kernel OPP table.
+
+- Touch profiles for 240 Hz native timing, 480 Hz native timing, and the one-millisecond Android output stream (1000 Hz) resampled from the native 480 Hz.
+
+- Xiaomi touch/display AIDL integration, color modes, expert calibration, sunlight mode, HDR/video controls, resolution, and density controls.
+
 - ZRAM size, algorithm, swappiness, compaction, and live battery/power telemetry.
-- Whole-app hardware-control pause and reset, plus OEM Control defaults for
-  touch response and display colour/temperature.
-- [System Colors](docs/SYSTEM_COLORS.md): Android Material You seed palettes,
-  wallpaper reset, style previews, and capability-based native color readback.
-- Daemon-owned persistence and background reassertion after boot, screen wake,
-  vendor resets, app force-close, or removal from recents.
+
+- Whole-app hardware-control pause and reset, plus OEM Control defaults for touch response and display colour/temperature.
+
+- System Colors: Android Material You seed palettes, wallpaper reset, style previews, and capability-based native color readback.
+
+- Daemon-owned persistence and background reassertion after boot, screen wake, vendor resets, app force-close, or removal from recents.
+
 - Configurable in-app motion timing with native 120 Hz frame pacing.
-- [Per-App Controls](docs/PER_APP_CONTROLS_IMPLEMENTATION.md): foreground touch,
-  refresh-rate, CPU and GPU overrides, with saved profiles and global/ROM
-  restoration. Starts disabled; system apps are hidden by default.
-- [Memory DVFS](docs/MEMORY_STORAGE_TRIALS.md): `mtk-dvfsrc-devfreq` dynamic
-  ranges (`754–4212 MHz`), exact driver-policy requests and OEM Reset.
+
+- Per-App Controls: foreground touch, refresh-rate, CPU and GPU overrides, with saved profiles and global/ROM restoration. Starts disabled; system apps are hidden by default.
+
+- Memory DVFS: mtk-dvfsrc-devfreq dynamic ranges (754–4212 MHz), exact driver-policy requests and OEM Reset.
+
+- Bypass Charging Quick Settings/Control Center tile with direct access to Charging Control on long-press.
+
+- Dedicated Battery Health section for viewing battery health information.
+
+- Global refresh-rate controls for managing the device's display refresh rate.
+
+- Redesigned Malachite Essential app logo and updated application branding.
+
 - Game Monitor overlay with live CPU load, MediaTek GED GPU load, and FPS sampling.
-- Audio Hub: Bluetooth A2DP device authorization, codec selection, and saved
-  per-device profiles based on earbud capabilities.
+
+- Audio Hub: Bluetooth A2DP device authorization, codec selection, and saved per-device profiles based on earbud capabilities.
 
 ## Screenshots
 
