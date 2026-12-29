@@ -1,5 +1,9 @@
 # Malachite Essential
 
+<p align="center">
+  <img src="docs/banner.png" alt="Malachite Essential Banner" width="100%">
+</p>
+
 Malachite Essential is a native hardware-control application for Xiaomi Malachite
 (POCO X7 / Redmi Note 14 Pro 5G) and its MediaTek Dimensity 7300-Ultra platform.
 
