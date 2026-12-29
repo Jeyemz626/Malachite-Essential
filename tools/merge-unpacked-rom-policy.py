@@ -251,19 +251,19 @@ def main():
     merged_contexts = contexts_text + '\n' + file_additions
     seapp = product / 'product_seapp_contexts'
     seapp_text = seapp.read_text() if seapp.exists() else ''
-    if 'com.jeyemz.malachite.essential' in seapp_text:
+    if 'io.github.neeschal.malachiteessential' in seapp_text:
         raise SystemExit('Existing seapp entry needs review; output is incomplete and must not be copied')
     mac = product / 'product_mac_permissions.xml'
     root = ET.fromstring(mac.read_text()) if mac.exists() else ET.Element('policy')
     for package in root.iter('package'):
-        if package.get('name') == 'com.jeyemz.malachite.essential':
+        if package.get('name') == 'io.github.neeschal.malachiteessential':
             raise SystemExit('Existing MAC package entry needs review; output is incomplete and must not be copied')
     certificate_hex = (addition_root / 'certificate.der.hex').read_text().strip()
     bytes.fromhex(certificate_hex)
     signer = next((item for item in root.findall('signer') if item.get('signature', '').lower() == certificate_hex.lower()), None)
     if signer is None:
         signer = ET.SubElement(root, 'signer', {'signature': certificate_hex})
-    package = ET.SubElement(signer, 'package', {'name': 'com.jeyemz.malachite.essential'})
+    package = ET.SubElement(signer, 'package', {'name': 'io.github.neeschal.malachiteessential'})
     ET.SubElement(package, 'seinfo', {'value': 'malachite_essential'})
     write(validation / 'product_file_contexts', merged_contexts)
     if not shutil.which('sefcontext_compile'):
@@ -279,7 +279,7 @@ def main():
             continue
         write(files / relative, (work / relative).read_text())
     write(files / contexts.relative_to(rom), merged_contexts)
-    write(files / seapp.relative_to(rom), seapp_text + '\nuser=_app seinfo=malachite_essential name=com.jeyemz.malachite.essential domain=malachite_app type=app_data_file levelFrom=all\n')
+    write(files / seapp.relative_to(rom), seapp_text + '\nuser=_app seinfo=malachite_essential name=io.github.neeschal.malachiteessential domain=malachite_app type=app_data_file levelFrom=all\n')
     write(files / mac.relative_to(rom), ET.tostring(root, encoding='unicode') + '\n')
     caches = []
     for partition in ('odm', 'vendor'):

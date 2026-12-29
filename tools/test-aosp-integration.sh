@@ -46,7 +46,7 @@ grep -Fq 'vendor/malachite-essential/prebuilt/MalachiteEssential.x509.pem' \
     "$MALACHITE_PRODUCT_PRIVATE/keys.conf"
 grep -Fq '<signer signature="@MALACHITE_ESSENTIAL">' \
     "$MALACHITE_PRODUCT_PRIVATE/mac_permissions.xml"
-grep -Fq '<package name="com.jeyemz.malachite.essential">' \
+grep -Fq '<package name="io.github.neeschal.malachiteessential">' \
     "$MALACHITE_PRODUCT_PRIVATE/mac_permissions.xml"
 grep -Fq '<seinfo value="malachite_essential"' \
     "$MALACHITE_PRODUCT_PRIVATE/mac_permissions.xml"
@@ -60,7 +60,7 @@ if root.tag != "policy":
 PY
 
 grep -Fxq \
-    'user=_app seinfo=malachite_essential name=com.jeyemz.malachite.essential domain=malachite_app type=app_data_file levelFrom=all' \
+    'user=_app seinfo=malachite_essential name=io.github.neeschal.malachiteessential domain=malachite_app type=app_data_file levelFrom=all' \
     "$MALACHITE_PRODUCT_PRIVATE/seapp_contexts"
 grep -Fq 'untrusted_app_domain(malachite_app)' "$MALACHITE_PRODUCT_PRIVATE/malachite_app.te"
 grep -Fq 'net_domain(malachite_app)' "$MALACHITE_PRODUCT_PRIVATE/malachite_app.te"

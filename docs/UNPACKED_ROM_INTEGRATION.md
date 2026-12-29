@@ -108,7 +108,7 @@ The following parts must be merged as one coherent target-policy change:
 3. This exact app assignment in the target product seapp contexts:
 
    ```text
-   user=_app seinfo=malachite_essential name=com.jeyemz.malachite.essential domain=malachite_app type=app_data_file levelFrom=all
+   user=_app seinfo=malachite_essential name=io.github.neeschal.malachiteessential domain=malachite_app type=app_data_file levelFrom=all
    ```
 
 4. Only `malachite_app` can connect to the daemon's production socket; the daemon
@@ -224,7 +224,7 @@ adb shell getenforce
 adb shell getprop init.svc.malachite_daemon
 adb shell ls -lZ /product/bin/malachite_daemon
 adb shell ps -AZ | grep -E 'malachite_daemon|malachiteessential'
-adb shell dumpsys package com.jeyemz.malachite.essential
+adb shell dumpsys package io.github.neeschal.malachiteessential
 adb shell logcat -b all -d > malachite-bake-logcat.txt
 ```
 

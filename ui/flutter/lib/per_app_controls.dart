@@ -1187,7 +1187,7 @@ class _PerAppEditorState extends State<_PerAppEditor> {
           ),
         ),
         const SizedBox(height: 14),
-        for (final int policy in <int>[0, 4]) _cluster(policy, colors),
+        for (final int policy in <int>[0, 4, 7]) _cluster(policy, colors),
         if (widget.capabilities['cores'] == true)
           SurfaceCard(
             child: Column(
@@ -1283,7 +1283,7 @@ class _PerAppEditorState extends State<_PerAppEditor> {
         ? 'Efficiency cluster'
         : policy == 4
         ? 'Performance cluster'
-        : 'Cluster $policy';
+        : 'Prime core';
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: SurfaceCard(

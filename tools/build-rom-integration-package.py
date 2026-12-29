@@ -53,7 +53,7 @@ def build(module, output, apksigner):
     assert signer_hash == (project / 'android/package/release-cert.sha256').read_text().strip(), 'Unexpected signer'
     write(stage / 'policy/certificate.der.hex', der.hex() + '\n')
     write(stage / 'policy/product_mac_permissions.additions.xml',
-          '<policy><signer signature="' + der.hex() + '"><package name="com.jeyemz.malachite.essential"><seinfo value="malachite_essential"/></package></signer></policy>\n')
+          '<policy><signer signature="' + der.hex() + '"><package name="io.github.neeschal.malachiteessential"><seinfo value="malachite_essential"/></package></signer></policy>\n')
     for source, destination in {
         'android/unpacked/malachite-native.cil': 'policy/malachite-essential.cil',
         'android/aosp/malachite_daemon.rc': 'copy-to-extracted-rom/product/etc/init/malachite_daemon.rc',
@@ -66,7 +66,7 @@ def build(module, output, apksigner):
         '/data/system/malachite-essential(/.*)? u:object_r:malachite_daemon_data_file:s0\n')
     write(stage / 'policy/product_file_contexts.additions', contexts)
     write(stage / 'policy/product_seapp_contexts.additions',
-          'user=_app seinfo=malachite_essential name=com.jeyemz.malachite.essential domain=malachite_app type=app_data_file levelFrom=all\n')
+          'user=_app seinfo=malachite_essential name=io.github.neeschal.malachiteessential domain=malachite_app type=app_data_file levelFrom=all\n')
     write(stage / 'metadata/file_contexts.additions', contexts +
           '/product/bin/malachite_ctl u:object_r:system_file:s0\n'
           '/product/app/MalachiteEssential(/.*)? u:object_r:system_file:s0\n'

@@ -610,9 +610,7 @@ fn write_verified(path: &Path, value: &str) -> Result<String, String> {
     read_trimmed(path)
 }
 
-// Fallback 45 W ceiling used only if no stock FCC value was captured before override.
-const MALACHITE_MAX_FCC_UA: i64 = 11_000_000;
-static SAVED_STOCK_FCC_UA: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+const MALACHITE_MAX_FCC_UA: i64 = 22_000_000;
 const BYPASS_CHARGING_PATHS: [&str; 2] = [
     "/sys/class/power_supply/battery/bypass_charging",
     "/sys/class/power_supply/battery/bypass_charge",
@@ -1111,11 +1109,7 @@ fn apply_charging_profile(profile: i32) -> Result<(), String> {
         // the ROM and charger controller. This does not touch thermal_remove,
         // JEITA, OVP/OCP, or any charger-IC emergency protection.
         let _ = write_charging_if_present(&charging_path(), "0")?;
-        let restore_ua = match SAVED_STOCK_FCC_UA.load(Ordering::Acquire) {
-            v if v > 0 => v,
-            _ => MALACHITE_MAX_FCC_UA,
-        };
-        let _ = write_verified(&fcc_path, &restore_ua.to_string())?;
+        let _ = write_verified(&fcc_path, &MALACHITE_MAX_FCC_UA.to_string())?;
         CHARGING_LAST_USB_ONLINE.store(
             usb("online").parse::<i32>().unwrap_or(-1),
             Ordering::Release,
@@ -1125,19 +1119,6 @@ fn apply_charging_profile(profile: i32) -> Result<(), String> {
 
     let target = charging_profile_fcc_ua(profile)
         .ok_or_else(|| "charging profile has no FCC mapping".to_string())?;
-
-    if SAVED_STOCK_FCC_UA.load(Ordering::Acquire) == 0 {
-        if let Some(current) = read_i64(&fcc_path) {
-            if current > 0 {
-                let _ = SAVED_STOCK_FCC_UA.compare_exchange(
-                    0,
-                    current,
-                    Ordering::AcqRel,
-                    Ordering::Acquire,
-                );
-            }
-        }
-    }
 
     // Establish the current ceiling before requesting Xiaomi's authenticated
     // fast-charge path. A lower immediate readback is valid battery/charger
@@ -2444,7 +2425,10 @@ pub fn enforce_performance_profile(profile: i32) -> bool {
             let _ = service_control::write("/sys/module/ged/parameters/ged_boost_enable", "1");
             let _ = service_control::write("/sys/module/ged/parameters/boost_gpu_enable", "1");
             let _ = service_control::write("/sys/module/ged/parameters/ged_smart_boost", "1");
-            clear_gpu_cooling_cap();
+            if Path::new("/sys/class/thermal/cooling_device2/cur_state").exists() {
+                let _ = service_control::write("/sys/class/thermal/cooling_device2/cur_state", "1");
+                let _ = service_control::write("/sys/class/thermal/cooling_device2/cur_state", "0");
+            }
         }
         2 => {
             // Battery Saver: lowest governor with a 598 MHz hard ceiling.
@@ -2518,6 +2502,10 @@ pub fn enforce_performance_profile(profile: i32) -> bool {
             let _ = service_control::write("/sys/module/ged/parameters/ged_boost_enable", "1");
             let _ = service_control::write("/sys/module/ged/parameters/boost_gpu_enable", "0");
             let _ = service_control::write("/sys/module/ged/parameters/ged_smart_boost", "0");
+            if Path::new("/sys/class/thermal/cooling_device2/cur_state").exists() {
+                let _ = service_control::write("/sys/class/thermal/cooling_device2/cur_state", "1");
+                let _ = service_control::write("/sys/class/thermal/cooling_device2/cur_state", "0");
+            }
         }
     }
 
@@ -3427,18 +3415,14 @@ fn migrate_legacy_gpu_profile_cpu_state(state: &mut PersistedState) -> bool {
 }
 
 fn restore_vendor_cpu_defaults() {
-    for policy in [0, 4] {
+    for policy in [0, 4, 7] {
         if set_cpu_governor(policy, "sugov_ext").is_err() {
             let _ = set_cpu_governor(policy, "schedutil");
         }
-        let table = cpu_available_frequencies(policy);
-        if let (Some(&min_mhz), Some(&max_mhz)) = (table.first(), table.last()) {
-            let _ = apply_cluster_freq_controls(policy, min_mhz, max_mhz);
-        } else {
-            let default_max = if policy == 0 { 2000 } else { 2500 };
-            let _ = apply_cluster_freq_controls(policy, 300, default_max);
-        }
     }
+    let _ = apply_cluster_freq_controls(0, 300, 2100);
+    let _ = apply_cluster_freq_controls(4, 400, 3000);
+    let _ = apply_cluster_freq_controls(7, 1000, 3250);
 }
 
 static PERSISTED_STATE: OnceLock<Mutex<PersistedState>> = OnceLock::new();
@@ -4806,7 +4790,7 @@ fn restore_persisted_state() {
             let max = if state.cpu_max_freq0 > 0 {
                 state.cpu_max_freq0
             } else {
-                2000
+                2100
             };
             let _ = apply_cluster_freq_controls(0, min, max);
         }
@@ -4819,9 +4803,22 @@ fn restore_persisted_state() {
             let max = if state.cpu_max_freq4 > 0 {
                 state.cpu_max_freq4
             } else {
-                2500
+                3000
             };
             let _ = apply_cluster_freq_controls(4, min, max);
+        }
+        if state.cpu_min_freq7 > 0 || state.cpu_max_freq7 > 0 {
+            let min = if state.cpu_min_freq7 > 0 {
+                state.cpu_min_freq7
+            } else {
+                1000
+            };
+            let max = if state.cpu_max_freq7 > 0 {
+                state.cpu_max_freq7
+            } else {
+                3250
+            };
+            let _ = apply_cluster_freq_controls(7, min, max);
         }
     } else {
         CPU_FREQ_WRITE_ACK.store(0, Ordering::Release);
@@ -5916,24 +5913,10 @@ fn gpu_boost_pipeline_matches(enabled: bool) -> bool {
 }
 
 fn gpu_get_thermal_state() -> i32 {
-    if let Ok(entries) = fs::read_dir("/sys/class/thermal") {
-        for entry in entries.flatten() {
-            let name = entry.file_name();
-            if !name.to_string_lossy().starts_with("cooling_device") {
-                continue;
-            }
-            let base = entry.path();
-            if read_trimmed(base.join("type").to_string_lossy().as_ref())
-                .is_ok_and(|t| t == "devfreq-13000000.mali")
-            {
-                return fs::read_to_string(base.join("cur_state"))
-                    .ok()
-                    .and_then(|s| s.trim().parse().ok())
-                    .unwrap_or(-1);
-            }
-        }
-    }
-    -1
+    fs::read_to_string("/sys/class/thermal/cooling_device3/cur_state")
+        .ok()
+        .and_then(|s| s.trim().parse().ok())
+        .unwrap_or(-1)
 }
 
 fn gpu_get_dvfs_enabled() -> i32 {
@@ -6786,7 +6769,7 @@ fn restore_released_controls() -> Result<(), String> {
     }
     // Release write-only vendor policy requests before restoring readable cpufreq nodes.
     if persisted_cpu_ranges_active(&saved) {
-        for policy in [0, 4] {
+        for policy in [0, 4, 7] {
             run(
                 "PowerHAL CPU request",
                 write_optional_cpu_control(
@@ -7177,7 +7160,7 @@ fn handle_enabled_command(line: &str) -> String {
     let result: Result<(), String> = if let Some(arg) = cmd.strip_prefix("SET charging ") {
         let value = match arg.trim() {
             "standard" | "adaptive" => 0,
-            "boost" => 45,
+            "boost" => 90,
             raw => match raw.parse::<i32>() {
                 Ok(value) => value,
                 Err(_) => return "ERR invalid charging profile".into(),
@@ -7712,28 +7695,23 @@ com.jeyemz.malachite.essential 10228 0 /data/user/0/com.jeyemz.malachite.essenti
         assert!(valid_charging_profile(0));
         assert!(valid_charging_profile(25));
         assert!(valid_charging_profile(33));
-        assert!(valid_charging_profile(45));
-        assert!(!valid_charging_profile(65));
-        assert!(!valid_charging_profile(85));
-        assert!(!valid_charging_profile(90));
+        assert!(valid_charging_profile(65));
+        assert!(valid_charging_profile(85));
+        assert!(valid_charging_profile(90));
         assert!(!valid_charging_profile(8));
         assert!(!valid_charging_profile(100));
 
         assert_eq!(charging_profile_fcc_ua(0), None);
         assert_eq!(charging_profile_fcc_ua(25), Some(6_111_000));
         assert_eq!(charging_profile_fcc_ua(33), Some(8_067_000));
-        assert_eq!(charging_profile_fcc_ua(45), Some(11_000_000));
-        assert_eq!(charging_profile_fcc_ua(65), None);
-        assert_eq!(charging_profile_fcc_ua(85), None);
-        assert_eq!(charging_profile_fcc_ua(90), None);
+        assert_eq!(charging_profile_fcc_ua(65), Some(15_889_000));
+        assert_eq!(charging_profile_fcc_ua(85), Some(20_778_000));
+        assert_eq!(charging_profile_fcc_ua(90), Some(22_000_000));
     }
 
     #[test]
-    fn migrates_legacy_boost_and_removed_tiers_to_45_watts() {
-        assert_eq!(normalize_charging_profile(8), 45);
-        assert_eq!(normalize_charging_profile(65), 45);
-        assert_eq!(normalize_charging_profile(85), 45);
-        assert_eq!(normalize_charging_profile(90), 45);
+    fn migrates_the_legacy_boost_switch_to_the_full_90_watt_profile() {
+        assert_eq!(normalize_charging_profile(8), 90);
         assert_eq!(normalize_charging_profile(33), 33);
         assert_eq!(normalize_charging_profile(-1), 0);
     }
