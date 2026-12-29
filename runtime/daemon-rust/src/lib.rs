@@ -2425,10 +2425,7 @@ pub fn enforce_performance_profile(profile: i32) -> bool {
             let _ = service_control::write("/sys/module/ged/parameters/ged_boost_enable", "1");
             let _ = service_control::write("/sys/module/ged/parameters/boost_gpu_enable", "1");
             let _ = service_control::write("/sys/module/ged/parameters/ged_smart_boost", "1");
-            if Path::new("/sys/class/thermal/cooling_device2/cur_state").exists() {
-                let _ = service_control::write("/sys/class/thermal/cooling_device2/cur_state", "1");
-                let _ = service_control::write("/sys/class/thermal/cooling_device2/cur_state", "0");
-            }
+            clear_gpu_cooling_cap();
         }
         2 => {
             // Battery Saver: lowest governor with a 598 MHz hard ceiling.
@@ -2502,10 +2499,7 @@ pub fn enforce_performance_profile(profile: i32) -> bool {
             let _ = service_control::write("/sys/module/ged/parameters/ged_boost_enable", "1");
             let _ = service_control::write("/sys/module/ged/parameters/boost_gpu_enable", "0");
             let _ = service_control::write("/sys/module/ged/parameters/ged_smart_boost", "0");
-            if Path::new("/sys/class/thermal/cooling_device2/cur_state").exists() {
-                let _ = service_control::write("/sys/class/thermal/cooling_device2/cur_state", "1");
-                let _ = service_control::write("/sys/class/thermal/cooling_device2/cur_state", "0");
-            }
+            clear_gpu_cooling_cap();
         }
     }
 
@@ -5904,10 +5898,24 @@ fn gpu_boost_pipeline_matches(enabled: bool) -> bool {
 }
 
 fn gpu_get_thermal_state() -> i32 {
-    fs::read_to_string("/sys/class/thermal/cooling_device3/cur_state")
-        .ok()
-        .and_then(|s| s.trim().parse().ok())
-        .unwrap_or(-1)
+    if let Ok(entries) = fs::read_dir("/sys/class/thermal") {
+        for entry in entries.flatten() {
+            let name = entry.file_name();
+            if !name.to_string_lossy().starts_with("cooling_device") {
+                continue;
+            }
+            let base = entry.path();
+            if read_trimmed(base.join("type").to_string_lossy().as_ref())
+                .is_ok_and(|t| t == "devfreq-13000000.mali")
+            {
+                return fs::read_to_string(base.join("cur_state"))
+                    .ok()
+                    .and_then(|s| s.trim().parse().ok())
+                    .unwrap_or(-1);
+            }
+        }
+    }
+    -1
 }
 
 fn gpu_get_dvfs_enabled() -> i32 {
