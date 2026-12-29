@@ -5354,6 +5354,28 @@ fn charging_power_supply_event_loop() {
     }
 }
 
+fn drop_lifted_modes_on_boot() {
+    let uptime_secs = fs::read_to_string("/proc/uptime")
+        .ok()
+        .and_then(|raw| raw.split_whitespace().next()?.parse::<f64>().ok())
+        .unwrap_or(f64::MAX);
+    if uptime_secs >= 300.0 {
+        return;
+    }
+    let _ = mutate_persisted_state(|state| {
+        if matches!(state.perf, 2 | 3) {
+            state.perf = 0;
+        }
+        state.cpu_min_freq0 = -1;
+        state.cpu_max_freq0 = -1;
+        state.cpu_min_freq4 = -1;
+        state.cpu_max_freq4 = -1;
+        state.cpu_min_freq7 = -1;
+        state.cpu_max_freq7 = -1;
+        state.cpu_thermal_mode_prev = -1;
+    });
+}
+
 pub fn start_background_services() {
     #[cfg(target_os = "android")]
     std::thread::spawn(bypass_monitor_loop);
@@ -5366,6 +5388,7 @@ pub fn start_background_services() {
     // malachite base build: stop after IPC. No boot restore, guards,
     // monitors or touch workers, so nothing is written to hardware.
     if cfg!(target_os = "android") {
+        drop_lifted_modes_on_boot();
         std::thread::spawn(restore_malachite_settings);
         app_runtime::start();
         std::thread::spawn(late_boot_restore_loop);
