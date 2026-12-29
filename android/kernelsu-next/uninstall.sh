@@ -25,6 +25,16 @@ for MALACHITE_PROCESS_NAME in malachite_daemon malachite_essentiald; do
     done
 done
 
+# Undo any active charging/bypass overrides so the phone charges normally after uninstall.
+P=/sys/class/power_supply/battery
+[ -w "$P/input_suspend" ] && echo 0 > "$P/input_suspend" 2>/dev/null
+[ -w "$P/smart_chg" ] && echo 2 > "$P/smart_chg" 2>/dev/null
+[ -w "$P/bypass_charging" ] && echo 0 > "$P/bypass_charging" 2>/dev/null
+[ -w "$P/bypass_charge" ] && echo 0 > "$P/bypass_charge" 2>/dev/null
+
+F=/sys/class/power_supply/primary_chg/constant_charge_current
+[ -w "$F" ] && [ "$(cat "$F" 2>/dev/null)" -le 350 ] 2>/dev/null && echo 1000 > "$F" 2>/dev/null || true
+
 rm -f "$MALACHITE_ROOT/watchdog.pid" "$MALACHITE_WATCHDOG_LOCK/pid" "$MALACHITE_WATCHDOG_LOCK/boot_id"
 rmdir "$MALACHITE_WATCHDOG_LOCK" 2>/dev/null
 rm -f "$MALACHITE_ROOT/bin/malachite_daemon" "$MALACHITE_ROOT/bin/malachite_ctl"
