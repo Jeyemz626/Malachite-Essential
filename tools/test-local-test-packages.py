@@ -58,7 +58,7 @@ def main():
             assert len([name for name in rom.namelist() if name.endswith('.cil')]) == 1
         mac = ET.fromstring(rom.read('policy/product_mac_permissions.additions.xml' if fragments_only else root + "etc/selinux/product_mac_permissions.xml"))
         mapping = [signer for signer in mac.findall("signer")
-                   if signer.find("package[@name='io.github.neeschal.malachiteessential']") is not None]
+                   if signer.find("package[@name='com.jeyemz.malachite.essential']") is not None]
         assert len(mapping) == 1
         certificate = bytes.fromhex(mapping[0].attrib["signature"])
         assert hashlib.sha256(certificate).hexdigest() == report["apkSignerSha256"]

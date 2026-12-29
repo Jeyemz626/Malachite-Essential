@@ -3415,14 +3415,18 @@ fn migrate_legacy_gpu_profile_cpu_state(state: &mut PersistedState) -> bool {
 }
 
 fn restore_vendor_cpu_defaults() {
-    for policy in [0, 4, 7] {
+    for policy in [0, 4] {
         if set_cpu_governor(policy, "sugov_ext").is_err() {
             let _ = set_cpu_governor(policy, "schedutil");
         }
+        let table = cpu_available_frequencies(policy);
+        if let (Some(&min_mhz), Some(&max_mhz)) = (table.first(), table.last()) {
+            let _ = apply_cluster_freq_controls(policy, min_mhz, max_mhz);
+        } else {
+            let default_max = if policy == 0 { 2000 } else { 2500 };
+            let _ = apply_cluster_freq_controls(policy, 300, default_max);
+        }
     }
-    let _ = apply_cluster_freq_controls(0, 300, 2100);
-    let _ = apply_cluster_freq_controls(4, 400, 3000);
-    let _ = apply_cluster_freq_controls(7, 1000, 3250);
 }
 
 static PERSISTED_STATE: OnceLock<Mutex<PersistedState>> = OnceLock::new();
@@ -6769,7 +6773,7 @@ fn restore_released_controls() -> Result<(), String> {
     }
     // Release write-only vendor policy requests before restoring readable cpufreq nodes.
     if persisted_cpu_ranges_active(&saved) {
-        for policy in [0, 4, 7] {
+        for policy in [0, 4] {
             run(
                 "PowerHAL CPU request",
                 write_optional_cpu_control(

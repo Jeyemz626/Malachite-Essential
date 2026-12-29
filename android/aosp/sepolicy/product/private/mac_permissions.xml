@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <policy>
     <signer signature="@MALACHITE_ESSENTIAL">
-        <package name="io.github.neeschal.malachiteessential">
+        <package name="com.jeyemz.malachite.essential">
             <seinfo value="malachite_essential" />
         </package>
     </signer>

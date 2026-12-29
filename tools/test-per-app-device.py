@@ -68,7 +68,7 @@ def main():
         conflict = shell(CTL + " " + shlex.quote("SET perf 0"), root=True)
         assert conflict.startswith("ERR This control is owned"), conflict
         print("Conflicting global write rejected", flush=True)
-        shell("am force-stop io.github.neeschal.malachiteessential")
+        shell("am force-stop com.jeyemz.malachite.essential")
         wait_owner(PACKAGE)
         print("Profile remains active with Malachite Essential force-closed", flush=True)
         old_pid = shell("pidof malachite_daemon", root=True)
@@ -114,7 +114,7 @@ def main():
         ctl("ACTION app.reset 0 " + PACKAGE)
         cleanup = ctl("GET app.controls")
         assert not cleanup["controls"] and cleanup["error"] is None, "Profile recovery is still pending: " + json.dumps(cleanup)
-        shell("am start -n io.github.neeschal.malachiteessential/.MalachiteActivity")
+        shell("am start -n com.jeyemz.malachite.essential/.MalachiteActivity")
         print("Temporary test profile removed; Per-App Controls left disabled", flush=True)
 
 if __name__ == "__main__":

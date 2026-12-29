@@ -98,7 +98,7 @@ def main():
     signer = args.build_tools / "apksigner"
     badging = run(str(args.build_tools / "aapt2"), "dump", "badging", str(args.apk)).splitlines()[0]
     metadata = re.search(r"name='([^']+)' versionCode='([^']+)' versionName='([^']+)'", badging)
-    if not metadata or metadata.groups() != ("io.github.neeschal.malachiteessential", "11804", "1.18.4"):
+    if not metadata or metadata.groups() != ("com.jeyemz.malachite.essential", "11804", "1.18.4"):
         parser.error("Expected synchronized v1.18.4 APK")
     run(str(signer), "verify", str(args.apk))
     run(str(args.build_tools / "zipalign"), "-c", "-P", "16", "4", str(args.apk))
@@ -166,11 +166,11 @@ def main():
         "/data/system/malachite-essential(/.*)? u:object_r:malachite_daemon_data_file:s0\n"
     )
     write(product / "etc/selinux/product_file_contexts", (policy / "product/product_file_contexts").read_text() + "\n" + labels)
-    seapp = "user=_app seinfo=malachite_essential name=io.github.neeschal.malachiteessential domain=malachite_app type=app_data_file levelFrom=all\n"
+    seapp = "user=_app seinfo=malachite_essential name=com.jeyemz.malachite.essential domain=malachite_app type=app_data_file levelFrom=all\n"
     write(product / "etc/selinux/product_seapp_contexts", (policy / "product/product_seapp_contexts").read_text() + "\n" + seapp)
     xml = ET.parse(policy / "product/product_mac_permissions.xml")
     signing = ET.SubElement(xml.getroot(), "signer", {"signature": der.hex()})
-    package = ET.SubElement(signing, "package", {"name": "io.github.neeschal.malachiteessential"})
+    package = ET.SubElement(signing, "package", {"name": "com.jeyemz.malachite.essential"})
     ET.SubElement(package, "seinfo", {"value": "malachite_essential"})
     write(product / "etc/selinux/product_mac_permissions.xml", '<?xml version="1.0" encoding="utf-8"?>\n' + ET.tostring(xml.getroot(), encoding="unicode") + "\n")
     write(rom / "metadata/file_contexts.additions", labels)

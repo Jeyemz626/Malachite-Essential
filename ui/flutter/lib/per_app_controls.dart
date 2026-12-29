@@ -1283,7 +1283,7 @@ class _PerAppEditorState extends State<_PerAppEditor> {
         ? 'Efficiency cluster'
         : policy == 4
         ? 'Performance cluster'
-        : 'Prime core';
+        : 'Cluster $policy';
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: SurfaceCard(

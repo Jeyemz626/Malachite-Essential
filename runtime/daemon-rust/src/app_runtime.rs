@@ -85,7 +85,7 @@ fn control(key: &str) -> Option<Control> {
         "cores" => Some(Control::CpuCores),
         "resolutionScale" => Some(Control::ResolutionScale),
         "thermal" => Some(Control::Thermal),
-        _ => [0, 4, 7].into_iter().find_map(|p| {
+        _ => [0, 4].into_iter().find_map(|p| {
             if key == format!("range{p}") {
                 Some(Control::CpuRange(p))
             } else if key == format!("governor{p}") {
@@ -693,7 +693,7 @@ fn capabilities() -> Result<Capabilities, String> {
             caps.refresh.insert(0);
         }
     }
-    for p in [0, 4, 7] {
+    for p in [0, 4] {
         let table = cpu_available_frequencies(p as i32)
             .into_iter()
             .map(|v| v as u32)
@@ -728,7 +728,7 @@ fn capabilities() -> Result<Capabilities, String> {
 fn capabilities_json() -> Result<Value, String> {
     let caps = capabilities()?;
     let mut cpu = json!({});
-    for p in [0, 4, 7] {
+    for p in [0, 4] {
         cpu[p.to_string()] = json!({"frequencies":caps.cpu_frequencies.get(&p),"governors":caps.cpu_governors.get(&p)});
     }
     Ok(
