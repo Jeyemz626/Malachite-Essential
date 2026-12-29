@@ -86,20 +86,26 @@ focused panels for each subsystem.
   <tr>
     <td align="center" style="border: 0;"><a href="docs/screenshots/touch.png"><img src="docs/screenshots/touch.png" alt="Touch controls" width="150"></a><br><sub><b>Touch</b> - Response profiles</sub></td>
     <td align="center" style="border: 0;"><a href="docs/screenshots/display.png"><img src="docs/screenshots/display.png" alt="Display controls" width="150"></a><br><sub><b>Display</b> - Color and HDR tuning</sub></td>
-    <td align="center" style="border: 0;"><a href="docs/screenshots/battery.png"><img src="docs/screenshots/battery.png" alt="Battery controls" width="150"></a><br><sub><b>Battery</b> - Charging telemetry</sub></td>
-    <td align="center" style="border: 0;"><a href="docs/screenshots/zram.png"><img src="docs/screenshots/zram.png" alt="ZRAM controls" width="150"></a><br><sub><b>ZRAM</b> - Memory compression</sub></td>
+    <td align="center" style="border: 0;"><a href="docs/screenshots/battery.png"><img src="docs/screenshots/battery.png" alt="Charging Control" width="150"></a><br><sub><b>Charging Control</b> - Telemetry and bypass charging</sub></td>
+    <td align="center" style="border: 0;"><a href="docs/screenshots/charging-limit.png"><img src="docs/screenshots/charging-limit.png" alt="Charging Limit Control" width="150"></a><br><sub><b>Charging Limit</b> - Bypass and charge limit controls</sub></td>
   </tr>
   <tr>
-    <td align="center" style="border: 0;"><a href="docs/screenshots/diagnostics.png"><img src="docs/screenshots/diagnostics.png" alt="Diagnostics" width="150"></a><br><sub><b>Diagnostics</b> - Runtime health checks</sub></td>
-    <td align="center" style="border: 0;"><a href="docs/screenshots/support.png"><img src="docs/screenshots/support.png" alt="Support and project information" width="150"></a><br><sub><b>Support</b> - Community and safety information</sub></td>
-    <td align="center" style="border: 0;"><a href="docs/screenshots/system-colors.png"><img src="docs/screenshots/system-colors.png" alt="System Colors" width="150"></a><br><sub><b>System Colors</b> - Material You palette control</sub></td>
+    <td align="center" style="border: 0;"><a href="docs/screenshots/battery-health.png"><img src="docs/screenshots/battery-health.png" alt="Battery Health" width="150"></a><br><sub><b>Battery Health</b> - Capacity, voltage, and cycle count</sub></td>
+    <td align="center" style="border: 0;"><a href="docs/screenshots/zram.png"><img src="docs/screenshots/zram.png" alt="ZRAM controls" width="150"></a><br><sub><b>ZRAM</b> - Memory compression and presets</sub></td>
     <td align="center" style="border: 0;"><a href="docs/screenshots/advanced-configuration.png"><img src="docs/screenshots/advanced-configuration.png" alt="Advanced Configuration" width="150"></a><br><sub><b>Advanced Configuration</b> - CPU governors and device tuning</sub></td>
+    <td align="center" style="border: 0;"><a href="docs/screenshots/global-refresh-rate.png"><img src="docs/screenshots/global-refresh-rate.png" alt="Global Refresh Rate" width="150"></a><br><sub><b>Global Refresh Rate</b> - Auto, 60, 90, and 120 Hz</sub></td>
   </tr>
   <tr>
+    <td align="center" style="border: 0;"><a href="docs/screenshots/per-app-controls.png"><img src="docs/screenshots/per-app-controls.png" alt="Per-App Controls" width="150"></a><br><sub><b>Per-App Controls</b> - Touch, refresh rate, and resolution downscale</sub></td>
+    <td align="center" style="border: 0;"><a href="docs/screenshots/per-app-thermal.png"><img src="docs/screenshots/per-app-thermal.png" alt="Per-App Thermal" width="150"></a><br><sub><b>Per-App Thermal</b> - Downscale and OEM thermal profiles</sub></td>
     <td align="center" style="border: 0;"><a href="docs/screenshots/resolution.png"><img src="docs/screenshots/resolution.png" alt="Resolution controls" width="150"></a><br><sub><b>Resolution</b> - Canvas, density, and refresh settings</sub></td>
-    <td align="center" style="border: 0;"><a href="docs/screenshots/additional-screen-1.png"><img src="docs/screenshots/additional-screen-1.png" alt="Additional screen 1" width="150"></a><br><sub><b>Additional Screen 1</b> - Device configuration</sub></td>
-    <td align="center" style="border: 0;"><a href="docs/screenshots/additional-screen-2.png"><img src="docs/screenshots/additional-screen-2.png" alt="Additional screen 2" width="150"></a><br><sub><b>Additional Screen 2</b> - Device configuration</sub></td>
-    <td align="center" style="border: 0;"><a href="docs/screenshots/system-colors-updated.png"><img src="docs/screenshots/system-colors-updated.png" alt="Updated System Colors" width="150"></a><br><sub><b>System Colors</b> - Updated palette controls</sub></td>
+    <td align="center" style="border: 0;"><a href="docs/screenshots/system-colors.png"><img src="docs/screenshots/system-colors.png" alt="System Colors" width="150"></a><br><sub><b>System Colors</b> - Material You palette control</sub></td>
+  </tr>
+  <tr>
+    <td align="center" style="border: 0;"><a href="docs/screenshots/game-monitor.png"><img src="docs/screenshots/game-monitor.png" alt="Game Monitor" width="150"></a><br><sub><b>Game Monitor</b> - FPS, CPU, and GPU overlay</sub></td>
+    <td align="center" style="border: 0;"><a href="docs/screenshots/bluetooth-audio.png"><img src="docs/screenshots/bluetooth-audio.png" alt="Audio Hub" width="150"></a><br><sub><b>Audio Hub</b> - Bluetooth codecs and device profiles</sub></td>
+    <td align="center" style="border: 0;"><a href="docs/screenshots/diagnostics.png"><img src="docs/screenshots/diagnostics.png" alt="Diagnostics" width="150"></a><br><sub><b>Diagnostics</b> - Runtime health checks</sub></td>
+    <td align="center" style="border: 0;"><a href="docs/screenshots/support.png"><img src="docs/screenshots/support.png" alt="Support and branding" width="150"></a><br><sub><b>Support</b> - Redesigned logo, links, and info</sub></td>
   </tr>
 </table>
 
