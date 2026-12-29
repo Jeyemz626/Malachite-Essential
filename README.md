@@ -53,6 +53,10 @@ installer and are not supported by this module.
 
 - Per-App Controls: foreground touch, refresh-rate, CPU and GPU overrides, with saved profiles and global/ROM restoration. Starts disabled; system apps are hidden by default.
 
+- Per-App Resolution downscale
+
+- Per-App Thermal profile
+
 - Memory DVFS: mtk-dvfsrc-devfreq dynamic ranges (754–4212 MHz), exact driver-policy requests and OEM Reset.
 
 - Bypass Charging Quick Settings/Control Center tile with direct access to Charging Control on long-press.
