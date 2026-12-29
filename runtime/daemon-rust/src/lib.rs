@@ -5374,6 +5374,7 @@ fn drop_lifted_modes_on_boot() {
         state.cpu_max_freq7 = -1;
         state.cpu_thermal_mode_prev = -1;
     });
+    let _ = write_mi_thermal_config_mode(0);
 }
 
 pub fn start_background_services() {
