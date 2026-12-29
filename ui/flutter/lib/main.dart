@@ -17456,10 +17456,59 @@ class _GpuCustomFrequencyCardState extends State<_GpuCustomFrequencyCard> {
     797, 820, 842, 865, 888, 910, 933, 956, 978, 1001, 1024, 1047,
   ];
 
+  static File get _cacheFile => File(
+    '${Directory.systemTemp.parent.path}/files/gpu-custom-freq.json',
+  );
+
   bool _exactLock = false;
   int _minIndex = 0;
   int _maxIndex = _opps.length - 1;
   bool _applied = false;
+  bool _customActive = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSync();
+  }
+
+  void _loadSync() {
+    try {
+      final File file = _cacheFile;
+      if (file.existsSync()) {
+        final dynamic decoded = jsonDecode(file.readAsStringSync());
+        if (decoded is Map) {
+          _minIndex = ((decoded['minIndex'] as num?)?.toInt() ?? 0).clamp(
+            0,
+            _opps.length - 1,
+          );
+          _maxIndex = ((decoded['maxIndex'] as num?)?.toInt() ??
+                  (_opps.length - 1))
+              .clamp(_minIndex, _opps.length - 1);
+          _exactLock = decoded['exactLock'] == true;
+          _customActive = decoded['customActive'] == true;
+          _applied = _customActive;
+        }
+      }
+    } catch (_) {}
+  }
+
+  void _save() {
+    try {
+      final File file = _cacheFile;
+      file.parent.createSync(recursive: true);
+      final File temp = File('${file.path}.tmp');
+      temp.writeAsStringSync(
+        jsonEncode(<String, dynamic>{
+          'minIndex': _minIndex,
+          'maxIndex': _maxIndex,
+          'exactLock': _exactLock,
+          'customActive': _customActive,
+        }),
+      );
+      temp.renameSync(file.path);
+    } catch (_) {}
+  }
 
   String _fmt(int mhz) =>
       mhz >= 1000 ? '${(mhz / 1000).toStringAsFixed(2)} GHz' : '$mhz MHz';
@@ -17470,7 +17519,12 @@ class _GpuCustomFrequencyCardState extends State<_GpuCustomFrequencyCard> {
     MalachiteHaptics.tap();
     MalachiteBackend.instance.setGpuMinFreq(minMhz);
     MalachiteBackend.instance.setGpuMaxFreq(maxMhz);
-    setState(() => _applied = true);
+    setState(() {
+      _minIndex = _exactLock ? _maxIndex : _minIndex;
+      _customActive = true;
+      _applied = true;
+    });
+    _save();
   }
 
   void _reset() {
@@ -17482,8 +17536,10 @@ class _GpuCustomFrequencyCardState extends State<_GpuCustomFrequencyCard> {
       _exactLock = false;
       _minIndex = 0;
       _maxIndex = _opps.length - 1;
+      _customActive = false;
       _applied = false;
     });
+    _save();
   }
 
   @override
@@ -17519,7 +17575,7 @@ class _GpuCustomFrequencyCardState extends State<_GpuCustomFrequencyCard> {
                   border: Border.all(color: accent.withValues(alpha: 0.35)),
                 ),
                 child: Text(
-                  _exactLock ? 'LOCK' : 'RANGE',
+                  !_customActive ? 'OEM' : (_exactLock ? 'LOCK' : 'RANGE'),
                   style: TextStyle(
                     fontSize: 9.5,
                     fontWeight: FontWeight.w800,
@@ -17658,18 +17714,18 @@ class _GpuCustomFrequencyCardState extends State<_GpuCustomFrequencyCard> {
             ),
           Row(
             children: <Widget>[
-              if (_applied) ...<Widget>[
-                Icon(Icons.verified_rounded, size: 15, color: accent),
-                const SizedBox(width: 4),
-                Text(
-                  'Target applied',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: colors.onSurfaceVariant,
-                  ),
+              Icon(Icons.verified_rounded, size: 15, color: accent),
+              const SizedBox(width: 4),
+              Text(
+                _customActive
+                    ? (_applied ? 'Target verified' : 'Pending apply')
+                    : 'OEM managed',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: colors.onSurfaceVariant,
                 ),
-              ],
+              ),
               const Spacer(),
               TextButton.icon(
                 onPressed: _reset,
