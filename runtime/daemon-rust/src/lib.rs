@@ -4794,7 +4794,7 @@ fn restore_persisted_state() {
             let max = if state.cpu_max_freq0 > 0 {
                 state.cpu_max_freq0
             } else {
-                2100
+                2000
             };
             let _ = apply_cluster_freq_controls(0, min, max);
         }
@@ -4807,22 +4807,9 @@ fn restore_persisted_state() {
             let max = if state.cpu_max_freq4 > 0 {
                 state.cpu_max_freq4
             } else {
-                3000
+                2500
             };
             let _ = apply_cluster_freq_controls(4, min, max);
-        }
-        if state.cpu_min_freq7 > 0 || state.cpu_max_freq7 > 0 {
-            let min = if state.cpu_min_freq7 > 0 {
-                state.cpu_min_freq7
-            } else {
-                1000
-            };
-            let max = if state.cpu_max_freq7 > 0 {
-                state.cpu_max_freq7
-            } else {
-                3250
-            };
-            let _ = apply_cluster_freq_controls(7, min, max);
         }
     } else {
         CPU_FREQ_WRITE_ACK.store(0, Ordering::Release);

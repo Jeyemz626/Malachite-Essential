@@ -155,7 +155,7 @@ adb shell getenforce
 adb shell getprop init.svc.malachite_daemon
 adb shell ls -lZ /product/bin/malachite_daemon
 adb shell ps -AZ
-adb shell dumpsys package io.github.neeschal.malachiteessential
+adb shell dumpsys package com.jeyemz.malachite.essential
 adb shell logcat -b all -d > malachite-integration-logcat.txt
 ```
 

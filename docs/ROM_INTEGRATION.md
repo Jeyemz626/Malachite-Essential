@@ -403,7 +403,7 @@ adb shell ls -lZ /product/bin/malachite_daemon
 adb shell ps -AZ | grep -E 'malachite_(app|daemon)|malachite_daemon'
 adb shell /product/bin/malachite_ctl PING
 adb shell /product/bin/malachite_ctl GET snapshot
-adb shell dumpsys package io.github.neeschal.malachiteessential \
+adb shell dumpsys package com.jeyemz.malachite.essential \
   | grep -E 'userId=|seInfo=|versionCode='
 adb shell ls -ldZ /data/system/malachite-essential
 ```
