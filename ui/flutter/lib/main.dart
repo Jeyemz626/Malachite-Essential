@@ -12727,7 +12727,7 @@ class _MaliGpuScreenState extends State<MaliGpuScreen> {
                 const SizedBox(height: 12),
 
                 // 3. MEDIATEK GED & GOVERNOR ENGINE
-                const _GpuCustomFrequencyCard(),
+                _GpuCustomFrequencyCard(onFeedback: _showGlassToast),
                 const SizedBox(height: 12),
                 _buildGedAndGovernorCard(
                   isDark: isDark,
@@ -17442,7 +17442,8 @@ class BottomBarItem extends StatelessWidget {
 }
 
 class _GpuCustomFrequencyCard extends StatefulWidget {
-  const _GpuCustomFrequencyCard();
+  const _GpuCustomFrequencyCard({this.onFeedback});
+  final void Function(String, String, IconData, Color)? onFeedback;
 
   @override
   State<_GpuCustomFrequencyCard> createState() =>
@@ -17516,6 +17517,7 @@ class _GpuCustomFrequencyCardState extends State<_GpuCustomFrequencyCard> {
   void _apply() {
     final int minMhz = _opps[_exactLock ? _maxIndex : _minIndex];
     final int maxMhz = _opps[_maxIndex];
+    final Color accent = Theme.of(context).colorScheme.primary;
     MalachiteHaptics.tap();
     MalachiteBackend.instance.setGpuMinFreq(minMhz);
     MalachiteBackend.instance.setGpuMaxFreq(maxMhz);
@@ -17525,9 +17527,18 @@ class _GpuCustomFrequencyCardState extends State<_GpuCustomFrequencyCard> {
       _applied = true;
     });
     _save();
+    widget.onFeedback?.call(
+      _exactLock ? 'EXACT LOCK REQUESTED' : 'FREQUENCY RANGE REQUESTED',
+      _exactLock
+          ? 'Mali GPU · ${_fmt(maxMhz)}'
+          : 'Mali GPU · ${_fmt(minMhz)} – ${_fmt(maxMhz)}',
+      _exactLock ? Icons.lock_rounded : Icons.tune_rounded,
+      accent,
+    );
   }
 
   void _reset() {
+    final Color accent = Theme.of(context).colorScheme.primary;
     MalachiteHaptics.tap();
     MalachiteBackend.instance.setGpuMinFreq(_opps.first);
     MalachiteBackend.instance.setGpuMaxFreq(_opps.last);
@@ -17540,6 +17551,12 @@ class _GpuCustomFrequencyCardState extends State<_GpuCustomFrequencyCard> {
       _applied = false;
     });
     _save();
+    widget.onFeedback?.call(
+      'OEM RESET REQUESTED',
+      'Mali GPU · ${_fmt(_opps.first)} – ${_fmt(_opps.last)}',
+      Icons.refresh_rounded,
+      accent,
+    );
   }
 
   @override
