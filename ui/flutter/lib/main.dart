@@ -12731,6 +12731,8 @@ class _MaliGpuScreenState extends State<MaliGpuScreen> {
                 const SizedBox(height: 12),
 
                 // 3. MEDIATEK GED & GOVERNOR ENGINE
+                const _GpuCustomFrequencyCard(),
+                const SizedBox(height: 12),
                 _buildGedAndGovernorCard(
                   isDark: isDark,
                   colors: colors,
@@ -17438,6 +17440,255 @@ class BottomBarItem extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _GpuCustomFrequencyCard extends StatefulWidget {
+  const _GpuCustomFrequencyCard();
+
+  @override
+  State<_GpuCustomFrequencyCard> createState() =>
+      _GpuCustomFrequencyCardState();
+}
+
+class _GpuCustomFrequencyCardState extends State<_GpuCustomFrequencyCard> {
+  static const List<int> _opps = <int>[
+    265, 286, 307, 328, 349, 370, 393, 416, 439, 462, 485, 508,
+    531, 553, 575, 598, 620, 642, 664, 686, 709, 731, 753, 775,
+    797, 820, 842, 865, 888, 910, 933, 956, 978, 1001, 1024, 1047,
+  ];
+
+  bool _exactLock = false;
+  int _minIndex = 0;
+  int _maxIndex = _opps.length - 1;
+  bool _applied = false;
+
+  String _fmt(int mhz) =>
+      mhz >= 1000 ? '${(mhz / 1000).toStringAsFixed(2)} GHz' : '$mhz MHz';
+
+  void _apply() {
+    final int minMhz = _opps[_exactLock ? _maxIndex : _minIndex];
+    final int maxMhz = _opps[_maxIndex];
+    MalachiteHaptics.tap();
+    MalachiteBackend.instance.setGpuMinFreq(minMhz);
+    MalachiteBackend.instance.setGpuMaxFreq(maxMhz);
+    setState(() => _applied = true);
+  }
+
+  void _reset() {
+    MalachiteHaptics.tap();
+    MalachiteBackend.instance.setGpuMinFreq(_opps.first);
+    MalachiteBackend.instance.setGpuMaxFreq(_opps.last);
+    MalachiteBackend.instance.setPerformanceProfile(0);
+    setState(() {
+      _exactLock = false;
+      _minIndex = 0;
+      _maxIndex = _opps.length - 1;
+      _applied = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colors = Theme.of(context).colorScheme;
+    final int minMhz = _opps[_exactLock ? _maxIndex : _minIndex];
+    final int maxMhz = _opps[_maxIndex];
+    final Color accent = colors.primary;
+
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(Icons.tune_rounded, size: 18, color: accent),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Custom GPU Frequency',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: colors.onSurface,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(99),
+                  border: Border.all(color: accent.withValues(alpha: 0.35)),
+                ),
+                child: Text(
+                  _exactLock ? 'LOCK' : 'RANGE',
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.6,
+                    color: accent,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => setState(() {
+                    _exactLock = false;
+                    _applied = false;
+                  }),
+                  icon: const Icon(Icons.compare_arrows_rounded, size: 16),
+                  label: const Text('Dynamic Range'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor:
+                        !_exactLock ? accent : colors.onSurfaceVariant,
+                    side: BorderSide(
+                      color: !_exactLock
+                          ? accent
+                          : colors.outline.withValues(alpha: 0.4),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => setState(() {
+                    _exactLock = true;
+                    _minIndex = _maxIndex;
+                    _applied = false;
+                  }),
+                  icon: const Icon(Icons.lock_outline_rounded, size: 16),
+                  label: const Text('Exact Lock'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor:
+                        _exactLock ? accent : colors.onSurfaceVariant,
+                    side: BorderSide(
+                      color: _exactLock
+                          ? accent
+                          : colors.outline.withValues(alpha: 0.4),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: <Widget>[
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'MINIMUM',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  Text(
+                    _fmt(minMhz),
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: accent,
+                    ),
+                  ),
+                ],
+              ),
+              Text(
+                '${_opps.length} supported clocks',
+                style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: <Widget>[
+                  Text(
+                    'MAXIMUM',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  Text(
+                    _fmt(maxMhz),
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: accent,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          if (_exactLock)
+            Slider(
+              value: _maxIndex.toDouble(),
+              min: 0,
+              max: (_opps.length - 1).toDouble(),
+              divisions: _opps.length - 1,
+              label: _fmt(_opps[_maxIndex]),
+              onChanged: (double v) => setState(() {
+                _maxIndex = v.round();
+                _minIndex = _maxIndex;
+                _applied = false;
+              }),
+            )
+          else
+            RangeSlider(
+              values: RangeValues(_minIndex.toDouble(), _maxIndex.toDouble()),
+              min: 0,
+              max: (_opps.length - 1).toDouble(),
+              divisions: _opps.length - 1,
+              labels: RangeLabels(
+                _fmt(_opps[_minIndex]),
+                _fmt(_opps[_maxIndex]),
+              ),
+              onChanged: (RangeValues v) => setState(() {
+                _minIndex = v.start.round();
+                _maxIndex = v.end.round();
+                _applied = false;
+              }),
+            ),
+          Row(
+            children: <Widget>[
+              if (_applied) ...<Widget>[
+                Icon(Icons.verified_rounded, size: 15, color: accent),
+                const SizedBox(width: 4),
+                Text(
+                  'Target applied',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+              const Spacer(),
+              TextButton.icon(
+                onPressed: _reset,
+                icon: const Icon(Icons.refresh_rounded, size: 16),
+                label: const Text('OEM Reset'),
+              ),
+              const SizedBox(width: 6),
+              FilledButton.icon(
+                onPressed: _apply,
+                icon: const Icon(Icons.check_rounded, size: 16),
+                label: const Text('Apply'),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
