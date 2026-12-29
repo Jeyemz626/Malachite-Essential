@@ -9256,8 +9256,10 @@ class _CpuFrequencyCardState extends State<_CpuFrequencyCard> {
     if (widget.availableMhz.isEmpty || (_dirty && !force)) return;
 
     final bool custom = widget.targetMinMhz > 0 && widget.targetMaxMhz > 0;
-    final int requestedMin = custom ? widget.targetMinMhz : widget.liveMinMhz;
-    final int requestedMax = custom ? widget.targetMaxMhz : widget.liveMaxMhz;
+    final int requestedMin =
+        custom ? widget.targetMinMhz : widget.availableMhz.first;
+    final int requestedMax =
+        custom ? widget.targetMaxMhz : widget.availableMhz.last;
     _minimumMhz = _nearestAvailable(requestedMin);
     _maximumMhz = _nearestAvailable(requestedMax);
 
@@ -9643,11 +9645,9 @@ class _CpuFrequencyCardState extends State<_CpuFrequencyCard> {
           Row(
             children: [
               Icon(
-                widget.drift == 1 ? Icons.sync_rounded : Icons.verified_rounded,
+                Icons.verified_rounded,
                 size: 14,
-                color: widget.drift == 1
-                    ? colors.onSurfaceVariant
-                    : widget.accent,
+                color: widget.accent,
               ),
               const SizedBox(width: 6),
               Expanded(
