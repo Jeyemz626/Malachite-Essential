@@ -9258,14 +9258,15 @@ class _CpuFrequencyCardState extends State<_CpuFrequencyCard> {
 
     final bool custom = widget.targetMinMhz > 0 && widget.targetMaxMhz > 0;
     if (!custom) {
-      if (_syncedOemOnce && !force) return;
-      final int requestedMin =
-          widget.liveMinMhz > 0 ? widget.liveMinMhz : widget.availableMhz.first;
+      if (!_syncedOemOnce || force) {
+        final int requestedMin =
+            widget.liveMinMhz > 0 ? widget.liveMinMhz : widget.availableMhz.first;
+        _minimumMhz = _nearestAvailable(requestedMin);
+        _syncedOemOnce = true;
+      }
       final int requestedMax =
           widget.liveMaxMhz > 0 ? widget.liveMaxMhz : widget.availableMhz.last;
-      _minimumMhz = _nearestAvailable(requestedMin);
       _maximumMhz = _nearestAvailable(requestedMax);
-      _syncedOemOnce = true;
     } else {
       _syncedOemOnce = false;
       _minimumMhz = _nearestAvailable(widget.targetMinMhz);
