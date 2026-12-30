@@ -2430,7 +2430,7 @@ pub fn enforce_performance_profile(profile: i32) -> bool {
                 "/sys/class/misc/mali0/device/devfreq/13000000.mali/governor",
                 "simple_ondemand",
             );
-            let _ = service_control::write("/sys/kernel/ged/hal/custom_boost_gpu_freq", "35");
+            let _ = service_control::write("/sys/kernel/ged/hal/custom_boost_gpu_freq", "0");
             let _ = service_control::write("/sys/kernel/ged/hal/custom_upbound_gpu_freq", "0");
             let _ = service_control::write("/sys/module/ged/parameters/gpu_bottom_freq", "265000");
             let _ =
@@ -2465,7 +2465,7 @@ pub fn enforce_performance_profile(profile: i32) -> bool {
                 "/sys/class/misc/mali0/device/devfreq/13000000.mali/governor",
                 "powersave",
             );
-            let _ = service_control::write("/sys/kernel/ged/hal/custom_boost_gpu_freq", "35");
+            let _ = service_control::write("/sys/kernel/ged/hal/custom_boost_gpu_freq", "0");
             let _ = service_control::write("/sys/kernel/ged/hal/custom_upbound_gpu_freq", "20");
             let _ = service_control::write("/sys/module/ged/parameters/gpu_bottom_freq", "265000");
             let _ =
@@ -2503,7 +2503,7 @@ pub fn enforce_performance_profile(profile: i32) -> bool {
                 "/sys/class/misc/mali0/device/devfreq/13000000.mali/governor",
                 "dummy",
             );
-            let _ = service_control::write("/sys/kernel/ged/hal/custom_boost_gpu_freq", "35");
+            let _ = service_control::write("/sys/kernel/ged/hal/custom_boost_gpu_freq", "0");
             let _ = service_control::write("/sys/kernel/ged/hal/custom_upbound_gpu_freq", "0");
             let _ = service_control::write("/sys/module/ged/parameters/gpu_bottom_freq", "265000");
             let _ =
@@ -6167,7 +6167,7 @@ fn set_gpu_uncap(enable: bool) -> Result<(), String> {
     } else {
         service_control::write("/sys/class/misc/mali0/device/power_policy", "coarse_demand")
             .map_err(|error| format!("GPU power policy write failed: {error}"))?;
-        let _ = service_control::write("/sys/kernel/ged/hal/custom_boost_gpu_freq", "35");
+        let _ = service_control::write("/sys/kernel/ged/hal/custom_boost_gpu_freq", "0");
         let _ = service_control::write("/sys/kernel/ged/hal/custom_upbound_gpu_freq", "0");
         let _ = service_control::write("/sys/kernel/ged/hal/gpu_boost_level", "0");
         gpu_write_file(
