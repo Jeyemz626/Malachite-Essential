@@ -2466,7 +2466,7 @@ pub fn enforce_performance_profile(profile: i32) -> bool {
                 "powersave",
             );
             let _ = service_control::write("/sys/kernel/ged/hal/custom_boost_gpu_freq", "0");
-            let _ = service_control::write("/sys/kernel/ged/hal/custom_upbound_gpu_freq", "20");
+            let _ = service_control::write("/sys/kernel/ged/hal/custom_upbound_gpu_freq", "0");
             let _ = service_control::write("/sys/module/ged/parameters/gpu_bottom_freq", "265000");
             let _ =
                 service_control::write("/sys/module/ged/parameters/gpu_cust_boost_freq", "265000");
