@@ -5599,7 +5599,7 @@ class _ChargingScreenState extends State<ChargingScreen> {
                 DetailHeader(title: 'Charging Control', onBack: widget.onBack),
                 const SizedBox(height: 3),
                 Text(
-                  'Native power ceilings with verified live telemetry',
+                  'Malachite-native power ceilings with verified live telemetry',
                   style: TextStyle(
                     fontSize: 13.5,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -6041,6 +6041,11 @@ class _BypassChargingCardState extends State<_BypassChargingCard> {
           'falls two percentage points below the threshold.';
     }
     if (MalachiteBackend.instance.bypassPhase == 5) {
+      if (snapshot.batteryCurrentA != null && snapshot.batteryCurrentA! <= 0.05) {
+        return 'The kernel charge-pause request is active. Power negotiation and '
+            'battery-current measurement are settling; opening this page does '
+            'not restart them.';
+      }
       return 'The saved choice is still enabled, but kernel control or battery '
           'telemetry is unavailable. Bypass is not confirmed.';
     }
