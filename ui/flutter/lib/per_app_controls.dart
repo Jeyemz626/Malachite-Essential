@@ -1143,12 +1143,13 @@ class _PerAppEditorState extends State<_PerAppEditor> {
                     '0': 'Balance',
                     '19': 'Light gaming',
                     '18': 'Heavy gaming',
+                    '6': 'No limits',
                   },
                   (String? value) =>
                       _set('thermal', value == null ? null : int.parse(value)),
                 ),
                 Text(
-                  'Applies the selected OEM thermal policy only while this app is in focus. Follow global leaves the system policy untouched. OEM mode 6 is not offered because it is a no-limits mode that removes stock CPU thermal algorithms. Thermal profiles cannot be combined with custom per-app CPU frequency ranges because both use the same OEM thermal control.',
+                  'Applies the selected OEM thermal policy only while this app is in focus. Follow global leaves the system policy untouched. No limits (mode 6) removes stock CPU thermal algorithms and may increase heat and battery drain. Thermal profiles cannot be combined with custom per-app CPU frequency ranges because both use the same OEM thermal control.',
                   style: TextStyle(
                     color: colors.onSurfaceVariant,
                     fontSize: 11,

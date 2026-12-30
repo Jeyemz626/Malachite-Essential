@@ -120,7 +120,7 @@ impl Capabilities {
                     (10..=100).contains(pct) && pct % 5 == 0
                 }
                 (Control::Thermal, Target::Thermal(mode)) => {
-                    self.thermal && matches!(*mode, 0 | 5 | 7 | 16 | 18 | 19)
+                    self.thermal && matches!(*mode, 0 | 5 | 6 | 7 | 16 | 18 | 19)
                 }
                 _ => false,
             };
@@ -201,7 +201,7 @@ impl Profile {
         if let Some(thermal) = value.get("thermal").filter(|v| !v.is_null()) {
             let mode = thermal
                 .as_i64()
-                .filter(|mode| matches!(*mode, 0 | 5 | 7 | 16 | 18 | 19))
+                .filter(|mode| matches!(*mode, 0 | 5 | 6 | 7 | 16 | 18 | 19))
                 .ok_or("invalid per-app thermal profile")? as i32;
             profile.controls.insert(Control::Thermal, Target::Thermal(mode));
         }
