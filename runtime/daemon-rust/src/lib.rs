@@ -2482,6 +2482,7 @@ pub fn enforce_performance_profile(profile: i32) -> bool {
             let _ = service_control::write("/sys/module/ged/parameters/ged_boost_enable", "0");
             let _ = service_control::write("/sys/module/ged/parameters/boost_gpu_enable", "0");
             let _ = service_control::write("/sys/module/ged/parameters/ged_smart_boost", "0");
+            clear_gpu_cooling_cap();
         }
         _ => {
             // Stock Balanced hands DVFS back to the MediaTek power HAL. Malachite's
