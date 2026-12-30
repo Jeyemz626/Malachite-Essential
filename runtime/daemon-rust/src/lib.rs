@@ -2238,6 +2238,7 @@ fn clear_gpu_cooling_cap() {
     for index in 0..32 {
         let base = format!("/sys/class/thermal/cooling_device{index}");
         if read_trimmed(format!("{base}/type")).is_ok_and(|t| t == "devfreq-13000000.mali") {
+            let _ = service_control::write(format!("{base}/cur_state"), "1");
             let _ = service_control::write(format!("{base}/cur_state"), "0");
         }
     }
@@ -2518,6 +2519,7 @@ pub fn enforce_performance_profile(profile: i32) -> bool {
             let _ = service_control::write("/sys/module/ged/parameters/ged_boost_enable", "1");
             let _ = service_control::write("/sys/module/ged/parameters/boost_gpu_enable", "0");
             let _ = service_control::write("/sys/module/ged/parameters/ged_smart_boost", "0");
+            clear_gpu_cooling_cap();
         }
     }
 
